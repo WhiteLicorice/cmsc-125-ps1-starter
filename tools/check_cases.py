@@ -255,17 +255,17 @@ def policy_engine(workers, policy, quantum):
         return workers[index].burst - done[index]
 
     while tick < total:
-        released = []
+        admitted = []
         for index in range(count):
             if workers[index].arrival == tick and done[index] < workers[index].burst:
-                released.append(index)
+                admitted.append(index)
                 queue.append(index)
         if pending is not None:
             queue.append(pending)
             pending = None
 
-        if policy == "stcf" and running is not None and released:
-            if any(remaining(i) < remaining(running) for i in released):
+        if policy == "stcf" and running is not None and admitted:
+            if any(remaining(i) < remaining(running) for i in admitted):
                 running = None
                 slice_ticks = 0
 
@@ -340,7 +340,7 @@ def parse_trace(path):
         except ValueError:
             raise CaseError(f"trace {path.name}: '{text}' holds a non-numeric field")
     if header is None:
-        # A worker that was never released holds an empty file, which happens
+        # A worker that was never admitted holds an empty file, which happens
         # in a partial run. Its events, if any, still stand.
         return Trace(path.stem, None, None, None, events)
     return Trace(header.group(1), int(header.group(2)), int(header.group(3)),
@@ -397,7 +397,7 @@ def replay(workers, policy, quantum, traces, problems):
 
     Returns the derived metrics, or None when the traces cannot be replayed.
     Each recorded decision is checked against the policy, using the state the
-    replay holds at that decision: the released set, the queue order, and each
+    replay holds at that decision: the admitted set, the queue order, and each
     worker's remaining work after any overrun.
     """
     by_name = {w.name: w for w in workers}
@@ -418,7 +418,7 @@ def replay(workers, policy, quantum, traces, problems):
     events.sort(key=lambda item: (item[0], item[1], item[2], item[3]))
 
     done = {w.name: 0 for w in workers}
-    released = {w.name: False for w in workers}
+    admitted = {w.name: False for w in workers}
     finished = {w.name: False for w in workers}
     queue = []
     running = None
@@ -466,8 +466,8 @@ def replay(workers, policy, quantum, traces, problems):
 
     for (event_clock, _, _, position, name, event) in events:
         for worker in workers:
-            if not released[worker.name] and worker.arrival <= event_clock:
-                released[worker.name] = True
+            if not admitted[worker.name] and worker.arrival <= event_clock:
+                admitted[worker.name] = True
                 queue.append(worker.name)
 
         kind = event["kind"]
@@ -484,7 +484,7 @@ def replay(workers, policy, quantum, traces, problems):
                     "a stopped worker cannot run")
             if policy == "stcf":
                 ready = [w.name for w in workers
-                         if released[w.name] and not finished[w.name]]
+                         if admitted[w.name] and not finished[w.name]]
                 expected = min(ready, key=lambda n: (remaining(n),
                                                      by_name[n].arrival,
                                                      order_index[n])) if ready else None
