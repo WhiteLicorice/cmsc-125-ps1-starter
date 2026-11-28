@@ -97,7 +97,7 @@ it skips too, since it can't test failure handling.
 The 8 passing cases test nothing you wrote. They check command-line refusals.
 `src/main.c` is complete, so it refuses a bad option before your code runs.
 
-The other 49 cases need `src/workload.c`, `src/controller.c`, `src/worker.c`,
+The other 50 cases need `src/workload.c`, `src/controller.c`, `src/worker.c`,
 and `src/report.c`. The workflow in the Actions tab is red for the same reason.
 That state is correct for a starter. Your fork passes after you implement the
 four files.
