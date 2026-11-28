@@ -55,8 +55,8 @@ buffered on a pipe or a file. The line waits in the buffer, `fork` copies the
 whole process image along with that buffer, and both copies write the line
 at exit.
 
-The word `flush` forces the program to write the line before `fork` returns. Both modes print
-three lines on a terminal.
+The program calls `fflush(stdout)` before it calls `fork`, so the buffer is empty
+when the process splits. Both modes print three lines on a terminal.
 
 ## The Exit Status of a Check
 

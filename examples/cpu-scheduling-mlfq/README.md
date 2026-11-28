@@ -46,7 +46,10 @@ every case passes. It exits nonzero when a case fails.
 
 ## The Model
 
-The simulator implements the model below. Every case uses it.
+The simulator implements the model below. Four cases use it: `boost-off`,
+`boost-on`, `gaming-new`, and `learning`. The `gaming-old` comparison case uses
+an older demotion rule instead. It demotes a job only when the job uses a whole
+slice in one run.
 
 - The time unit is 1 ms. Every time below is a whole number of milliseconds.
 - Three queues hold the ready jobs. Q1 is the top queue and Q3 is the bottom

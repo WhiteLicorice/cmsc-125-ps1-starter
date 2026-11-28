@@ -74,8 +74,9 @@ stdout restored
 ```
 
 The first three lines state the property that the rest depends on. If your
-shell starts the program with another descriptor open, the numbers shift and
-the last three lines change.
+shell starts the program with another descriptor open, both results that
+normally show 3 change. Descriptor 1 is still the lowest available descriptor
+after `close(1)`, so the last lines still print 1 and `stdout restored`.
 
 ### `redirect.c`
 

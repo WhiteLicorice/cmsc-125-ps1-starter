@@ -7,8 +7,9 @@
  * buffer when fork copies the process. Both copies flush that buffer on exit,
  * and the line appears twice.
  *
- * Run with the word "flush" to push the line out before fork returns. On a
- * terminal both modes print the same three lines.
+ * Run with the word "flush" to call fflush(stdout) before fork, so the buffer
+ * is empty when the process splits. On a terminal both modes print the same
+ * three lines.
  */
 #include <stdio.h>
 #include <stdlib.h>

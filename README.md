@@ -88,7 +88,7 @@ Collaboration.
 
 ## The First Run
 
-A fresh clone builds without warnings. It passes 8 of the 57 cases and exits 1. The same run reports no passing invariant
+A fresh clone builds without warnings. It passes 8 of the 58 cases and exits 1. The same run reports no passing invariant
 check. The failed-fork check gives the cause: `workload.c` isn't
 implemented, so the run fails at exit 65 before any fork attempt. A check
 reports a skip instead in two cases. With no load line it skips, whatever the
@@ -170,7 +170,7 @@ python3 --version
 
 ## The Corpus
 
-The 57 cases under `cases/` are the cases the instructor grades with. Each
+The 58 cases under `cases/` are the cases the instructor grades with. Each
 `.work` file holds a workload. Each `.args` file holds the command line. Each
 `.expect` file holds the expected exit code, the expected diagnostic, and the
 paper schedule. It shows the dispatch order without an overrun.

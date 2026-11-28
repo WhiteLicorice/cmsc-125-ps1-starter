@@ -15,8 +15,9 @@
 void ps1_worker_main(const ps1_workload *wl, size_t index)
 {
     /* TODO: Install a SIGTSTP handler that sets a stop flag.
-       The handler runs between ticks. It only sets a flag, because a signal
-       handler may call few functions.
+       The handler sets the flag whenever the signal arrives. It only sets a
+       flag, because a signal handler may call few functions. The worker reads
+       the flag at a tick boundary.
        See "Stopping and Continuing" in the manual. */
 
     /* TODO: Reset SIGINT to its default action.
@@ -29,9 +30,11 @@ void ps1_worker_main(const ps1_workload *wl, size_t index)
        worker.
        See "Stopping and Continuing" in the manual. */
 
-    /* TODO: At each tick boundary, if the stop flag is set, write the stop
-       byte PS1_STOP_BYTE and wait for the next release byte.
-       The tick that was running when the request arrived is already reported.
+    /* TODO: At each tick boundary, if the stop flag is set, clear the flag,
+       write the stop byte PS1_STOP_BYTE, and wait for the next release byte.
+       Clear the flag before the stop byte, or a stale flag stops the worker
+       again after the release. The tick that was running when the request
+       arrived is already reported.
        See "Stopping and Continuing" in the manual. */
 
     /* TODO: Burn one tick with ps1_tick.

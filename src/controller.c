@@ -36,10 +36,11 @@ ps1_status ps1_controller_run(const ps1_workload *wl, const ps1_options *opts,
 
     /* TODO: Fork every worker before the first dispatch.
        In the child, close the other workers' progress and control
-       descriptors, this worker's pipe ends, and then point descriptor 0 at
-       the control pipe and descriptor 1 at the progress pipe with dup2.
-       Close the copies. The worker writes its ticks to descriptor 1 and
-       reads its releases from descriptor 0.
+       descriptors. Close this worker's control write end and progress read
+       end. Point descriptor 0 at the control read end and descriptor 1 at the
+       progress write end with dup2. Close each retained original after its
+       dup2 succeeds. The worker writes its ticks to descriptor 1 and reads its
+       releases from descriptor 0.
        Then replace the child with execvp. Pass ps1_self, "--worker", the
        index as text, and opts->path. The worker runs the same program.
        cases/normal/max_workers.work

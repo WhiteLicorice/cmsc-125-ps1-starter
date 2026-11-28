@@ -161,7 +161,10 @@ def parse_args_file(path):
     """Reads a .args file. Absent means policy fifo."""
     if not path.exists():
         return ["--policy", "fifo"]
-    text = path.read_text(encoding="utf-8")
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError as error:
+        raise CaseError(f"'{path.name}' cannot be read: {error}")
     return text.split("#", 1)[0].split()
 
 
@@ -169,14 +172,23 @@ def parse_expect(path):
     """Reads an .expect file into a dict of directives."""
     spec = {"exit": 0, "stderr": [], "schedule": None, "interrupt": None,
             "partial": False, "path": None}
-    for line in path.read_text(encoding="utf-8").splitlines():
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except OSError as error:
+        raise CaseError(f"'{path.name}' cannot be read: {error}")
+    for number, line in enumerate(lines, 1):
         text = line.strip()
         if not text or text.startswith("#"):
             continue
         word, _, rest = text.partition(" ")
         rest = rest.strip()
         if word == "exit":
-            spec["exit"] = int(rest)
+            try:
+                spec["exit"] = int(rest)
+            except ValueError:
+                raise CaseError(
+                    f"'{path.name}' line {number}: 'exit' needs an integer, "
+                    f"got '{rest}'.")
         elif word == "stderr":
             spec["stderr"].append(rest)
         elif word == "schedule":
@@ -188,7 +200,8 @@ def parse_expect(path):
         elif word == "path":
             spec["path"] = rest
         else:
-            raise CaseError(f"'{path.name}' holds an unknown directive '{word}'.")
+            raise CaseError(
+                f"'{path.name}' line {number}: unknown directive '{word}'.")
     return spec
 
 

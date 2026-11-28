@@ -39,9 +39,11 @@ ps1_status ps1_workload_load(const char *path, ps1_workload *out, ps1_diag *diag
        cases/parse/bad_name.work, cases/parse/long_name.work
        See "The Workload File" in the manual. */
 
-    /* TODO: Refuse a worker name that an earlier line already holds.
+    /* TODO: Refuse a worker name that an earlier line already holds, in any
+       letter case. The trace file is named after the worker, and a
+       case-insensitive host would give two such names one file.
        Write "ps1: workload line N: duplicate worker name '<name>'".
-       cases/parse/duplicate_name.work
+       cases/parse/duplicate_name.work, cases/parse/duplicate_name_case.work
        See "Workload Refusals" in the manual. */
 
     /* TODO: Stop at 16 workers.
