@@ -126,7 +126,7 @@ parent: read after the holder closes returns 0
 parent: reaped the middle child, exit status 0
 ```
 
-After the reader drains the first payload, it sends the stop byte. The holder
+After the reader drains the first payload, it sends the release byte. The holder
 then writes the second payload. The reader's next read either returns eight
 more bytes, the second payload, or waits until the holder writes it. A read that
 returned 0 there would mean the pipe was finished,

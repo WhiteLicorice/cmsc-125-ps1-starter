@@ -188,9 +188,10 @@ Host conditions affect each tick, so no exact time applies. An overrun moves
 ticks between runs. The runner checks each run against its own trace. The
 manual states the window and explains the overrun.
 
-`check.sh` runs three checks in order: the public cases, the four invariant
+`check.sh` runs three checks in order: the public cases, the five invariant
 checks, and the two parallel-run checks. The invariant checks cover signal
-cleanup, a failed fork, unrelated processes, and policy replay. The parallel-run
+cleanup, a failed fork, unrelated processes, policy replay, and an interrupt
+cleanup. The parallel-run
 checks keep two runs apart. One starts a separate run. Its process must survive
 the checker. The other runs two checkers at once. Both must agree. No hidden
 suite exists.

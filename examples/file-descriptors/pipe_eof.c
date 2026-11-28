@@ -34,9 +34,9 @@ int main(void)
     }
 
     int data[2];
-    int stop[2];
+    int release[2];
     if (pipe(data) < 0) die("pipe data");
-    if (pipe(stop) < 0) die("pipe stop");
+    if (pipe(release) < 0) die("pipe release");
 
     pid_t middle = fork();
     if (middle < 0) {
@@ -45,7 +45,7 @@ int main(void)
 
     if (middle == 0) {
         if (close(data[0]) < 0) die("close");
-        if (close(stop[1]) < 0) die("close");
+        if (close(release[1]) < 0) die("close");
 
         pid_t holder = fork();
         if (holder < 0) {
@@ -56,7 +56,7 @@ int main(void)
                 die("write first");
             }
             char byte = 0;
-            if (read(stop[0], &byte, 1) != 1) die("read stop");
+            if (read(release[0], &byte, 1) != 1) die("read release");
             if (write(data[1], SECOND, PAYLOAD_LEN) != PAYLOAD_LEN) {
                 die("write second");
             }
@@ -65,12 +65,12 @@ int main(void)
         }
 
         if (close(data[1]) < 0) die("close");
-        if (close(stop[0]) < 0) die("close");
+        if (close(release[0]) < 0) die("close");
         _exit(0);
     }
 
     if (close(data[1]) < 0) die("close");
-    if (close(stop[0]) < 0) die("close");
+    if (close(release[0]) < 0) die("close");
 
     char body[32];
     size_t total = 0;
@@ -90,7 +90,7 @@ int main(void)
     printf("parent: read %zu bytes \"%s\"\n", total, body);
 
     char go = 1;
-    if (write(stop[1], &go, 1) != 1) die("write stop");
+    if (write(release[1], &go, 1) != 1) die("write release");
 
     total = 0;
     while (total < PAYLOAD_LEN) {
@@ -121,7 +121,7 @@ int main(void)
     printf("parent: reaped the middle child, exit status %d\n",
            WIFEXITED(status) ? WEXITSTATUS(status) : -1);
 
-    if (close(stop[1]) < 0) die("close");
+    if (close(release[1]) < 0) die("close");
     if (close(data[0]) < 0) die("close");
     return 0;
 }

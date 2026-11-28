@@ -441,8 +441,6 @@ static int parse(struct model *m, int argc, char **argv)
             if (parse_job(&m->jobs[m->njobs], argv[++i]) != 0)
                 return -1;
             m->njobs++;
-        } else if (strcmp(argv[i], "--name") == 0 && i + 1 < argc) {
-            snprintf(m->name, sizeof m->name, "%s", argv[++i]);
         } else {
             return -1;
         }

@@ -5,8 +5,7 @@ This folder holds the one boundary or failure case your group writes for the
 rubric's implementation row. The published corpus lives in `cases/`. Keep it unchanged.
 
 The three files named `example` form one case. Replace them with your own case.
-A case you write earns marks. Replace the example when you have a case of your
-own.
+A case you write earns marks.
 
 ## One Case, Three Files
 

@@ -62,10 +62,15 @@ slice in one run.
   the moment the total reaches the allotment, even in the middle of a slice.
   When a yield and the level's allotment fall on the same millisecond, the
   demotion happens. A job at Q3 keeps its level.
-- The allotment counts every run at that level. A job that gives up the CPU
+- The allotment counts every run at that level. A job that yields the CPU
   early still spends its allotment.
 - A new job enters at the tail of Q1. Jobs that arrive in the same millisecond
   enter in the order the case lists them. A job that arrives now can run now.
+- A job that stops at the end of a tick returns to its queue then. A job that
+  arrives on the next tick joins its queue after it. When a slice ends at
+  12 ms, the job that stopped there runs before a job that arrives at 12 ms.
+  The round-robin example puts a same-tick arrival ahead of the preempted job
+  instead.
 - A job that stops running returns to the tail of its own queue. It starts a
   fresh slice when it runs again. The CPU it has used at the level stays on its
   level time.
@@ -120,7 +125,7 @@ average                    12.00      0.33
 
 ### `gaming-old`
 
-One job gives up the CPU after every millisecond. The other job has no such
+One job yields the CPU after every millisecond. The other job has no such
 habit. The demotion rule is the early one, which demotes a job only when the
 job uses a whole slice in one run.
 

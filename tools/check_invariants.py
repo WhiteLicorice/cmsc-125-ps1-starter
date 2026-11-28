@@ -26,6 +26,8 @@ own:
    burst or move a later decision, so the check replays each run from its own
    traces and confirms the decisions that run made. The replay is the
    published runner's, so the check and the corpus agree.
+5. A SIGINT run ends every worker and leaves none behind. The check sends the
+   signal mid-run and then looks for a surviving process in the run's group.
 
 Usage: python3 check_invariants.py <work directory with a built starter>
 Exit code: 0 when every check passes, 1 otherwise.
@@ -179,6 +181,47 @@ def check_unrelated_process(work):
             bystander.wait(timeout=10)
 
 
+def check_interrupt_cleanup(work):
+    """A SIGINT run ends every worker and leaves none behind."""
+    with tempfile.TemporaryDirectory(prefix="ps1-interrupt-") as scratch:
+        scratch = Path(scratch)
+        workload = scratch / "interrupt.work"
+        workload.write_text("A 0 2048\n", encoding="utf-8")
+        traces = scratch / "traces"
+        process = subprocess.Popen(
+            ["./run", "--policy", "fifo", "--trace-dir", str(traces),
+             str(workload)],
+            cwd=work, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+            start_new_session=True)
+
+        deadline = time.time() + 5.0
+        while time.time() < deadline and process.poll() is None:
+            if trace_has_event(traces):
+                break
+            time.sleep(0.005)
+        time.sleep(0.02)
+        if process.poll() is not None:
+            return "the run ended before the signal"
+        process.send_signal(signal.SIGINT)
+        try:
+            stdout, stderr = process.communicate(timeout=TIMEOUT)
+        except subprocess.TimeoutExpired:
+            kill_leftovers(process.pid)
+            return "the controller did not exit after SIGINT"
+
+        problems = []
+        if process.returncode != 130:
+            problems.append(f"exit code: expected 130, got {process.returncode}")
+        if "result interrupted" not in stdout:
+            problems.append("the report does not end in 'result interrupted'")
+        time.sleep(0.05)
+        survivors = processes_named(process.pid)
+        if survivors:
+            problems.append(f"{len(survivors)} process(es) survived the interrupt")
+            kill_leftovers(process.pid)
+        return "; ".join(problems)
+
+
 def load_checker(work):
     """Loads the published case runner from the work copy."""
     path = work / "tools" / "check_cases.py"
@@ -307,8 +350,10 @@ def check_fork_failure(work):
             library = build_fork_shim(directory)
         except (OSError, subprocess.SubprocessError, RuntimeError) as error:
             return f"the shim did not compile: {error}"
+        traces = directory / "traces"
         process = subprocess.Popen(
-            ["./run", "--policy", "fifo", "cases/normal/fifo_three.work"],
+            ["./run", "--policy", "fifo", "--trace-dir", str(traces),
+             "cases/normal/fifo_three.work"],
             cwd=work, env=preload_environment(library), stdout=subprocess.PIPE,
             stderr=subprocess.PIPE, text=True, start_new_session=True)
         try:
@@ -379,6 +424,7 @@ CHECKS = [
     ("a failed fork is a fault, and it cleans up", check_fork_failure),
     ("the controller signals only its own children", check_unrelated_process),
     ("each run follows the policy", check_policy_validity),
+    ("a SIGINT run leaves no worker behind", check_interrupt_cleanup),
 ]
 
 
