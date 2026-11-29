@@ -21,9 +21,9 @@ check: all
 	@fail=0; count=0; \
 	report() { count=$$((count + 1)); \
 		if [ "$$1" = ok ]; then echo "PASS $$2"; else echo "FAIL $$2"; fail=$$((fail + 1)); fi; }; \
-	out=$$(./raw_syscall 2>&1); rc=$$?; \
-	exp=$$(printf 'limited direct execution\nlimited direct execution\nlibc write returned 25\nsyscall write returned 25'); \
-	[ $$rc -eq 0 ] && [ "$$out" = "$$exp" ] && report ok raw_syscall || report bad raw_syscall; \
+	./raw_syscall > raw.out 2>&1; rc=$$?; \
+	printf 'limited direct execution\nlimited direct execution\nlibc write returned 25\nsyscall write returned 25\n' > raw.exp; \
+	[ $$rc -eq 0 ] && cmp -s raw.exp raw.out && report ok raw_syscall || report bad raw_syscall; \
 	out=$$(./trap_cost 2>&1); rc=$$?; \
 	plain=$$(printf '%s\n' "$$out" | awk -F= '/^plain_call_ns=/{print $$2}'); \
 	trap=$$(printf '%s\n' "$$out" | awk -F= '/^trap_call_ns=/{print $$2}'); \
@@ -38,4 +38,4 @@ check: all
 
 # Remove the built programs.
 clean:
-	rm -f $(EXAMPLES)
+	rm -f $(EXAMPLES) raw.out raw.exp
