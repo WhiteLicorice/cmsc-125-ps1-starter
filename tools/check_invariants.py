@@ -18,7 +18,8 @@ own:
    marker at exit 0 reports a skip, because it cannot test failure handling. A
    load marker with a nonzero exit reports a failure that names the exit code
    and the first line of standard error. A shim that fails to compile reports a
-   failure with the compiler diagnostic.
+   failure with the compiler diagnostic. The reap shim loads in the same run,
+   so a controller that ends the forked child without reaping it fails here.
 3. The controller signals only its own children. An unrelated process is
    still alive after a run.
 4. Each run of one workload follows the policy. Two runs do not have to make
@@ -572,17 +573,22 @@ def check_reap_all(work):
         shutil.rmtree(directory, ignore_errors=True)
 
 
-def preload_environment(library):
-    """Both preload variables are set. Each platform reads the one it knows."""
+def preload_environment(*libraries):
+    """Both preload variables are set. Each platform reads the one it knows.
+
+    The value holds every given library, in order. Both loaders separate
+    entries with a colon.
+    """
     environment = os.environ.copy()
-    environment["LD_PRELOAD"] = str(library)
-    environment["DYLD_INSERT_LIBRARIES"] = str(library)
+    paths = os.pathsep.join(str(library) for library in libraries)
+    environment["LD_PRELOAD"] = paths
+    environment["DYLD_INSERT_LIBRARIES"] = paths
     return environment
 
 
 def check_fork_failure(work):
     """A failed fork after one child starts is a fault. The check must find no
-    worker process left alive.
+    worker process left alive, and the child that was forked must be reaped.
 
     The branches are decided in this order. A refusal marker runs the ordinary
     checks. No load marker is a `Skip`, whatever the exit code, because nothing
@@ -591,19 +597,24 @@ def check_fork_failure(work):
     handling. A load marker with a nonzero exit is a failure. The refusal marker
     proves a refusal. Its absence does not prove that no `fork` reached the
     shim, because the shim refuses only the second call.
+
+    The fork shim and the reap shim load together. The failed-fork path is the
+    fifth exit path, so its reap needs its own count.
     """
     directory = Path(tempfile.mkdtemp(prefix="ps1-fork-shim-"))
     try:
         try:
-            library = build_fork_shim(directory)
+            fork_library = build_fork_shim(directory)
+            reap_library = build_reap_shim(directory)
         except (OSError, subprocess.SubprocessError, RuntimeError) as error:
             return f"the shim did not compile: {error}"
         traces = directory / "traces"
         process = subprocess.Popen(
             ["./run", "--policy", "fifo", "--trace-dir", str(traces),
              "cases/normal/fifo_three.work"],
-            cwd=work, env=preload_environment(library), stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE, text=True, start_new_session=True)
+            cwd=work, env=preload_environment(fork_library, reap_library),
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+            start_new_session=True)
         try:
             stdout, stderr = process.communicate(timeout=TIMEOUT)
         except subprocess.TimeoutExpired:
@@ -659,6 +670,12 @@ def fork_refused_outcome(returncode, stdout, stderr, pgid):
     if "cannot fork worker" not in stderr:
         problems.append("stderr does not name the fork failure: "
                         f"'{stderr.strip()}'")
+    problem = reap_problem(stderr, 1)
+    if isinstance(problem, Skip):
+        problems.append("the reap shim did not load, so the failed-fork path's "
+                        "reap is unproven")
+    elif problem:
+        problems.append(f"the failed-fork path: {problem}")
     time.sleep(0.05)
     survivors = processes_named(pgid)
     if survivors:

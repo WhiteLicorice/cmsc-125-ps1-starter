@@ -53,7 +53,7 @@ cases/              the complete public corpus
 student-cases/      the one boundary or failure case of your own
 examples/           the worked examples, named by subtopic
 tools/check_cases.py  the runner that grades the corpus
-tools/check_invariants.py  the checker for claims the cases cannot state
+tools/check_invariants.py  the checker for claims the cases can't state
 tools/check_parallel_test.py  the checker that a second run stays separate
 ANALYSIS.md         the joint analysis that you create
 Makefile run check.sh  the run contract
@@ -83,7 +83,7 @@ Collaboration.
 |---|---|
 | 0 | Every worker ran every tick of its burst and exited with status 0. |
 | 65 | The program refused the command line or the workload file. |
-| 70 | A worker failed, a system call did, the worker image could not start, or the program could not write the report. |
+| 70 | A worker failed, a system call did, the worker image couldn't start, or the program couldn't write the report. |
 | 130 | `SIGINT` ended the run. The report is partial. |
 
 ## The First Run
@@ -177,8 +177,8 @@ git --version
 python3 --version
 ```
 
-`check.sh` needs Python 3.9 or newer. If the version is older, install a newer
-Python with Homebrew as the manual's Setup section shows.
+`check.sh` needs Python 3.9 or newer. Ubuntu 24.04 ships Python 3.12, which
+meets the floor.
 
 ## The Corpus
 

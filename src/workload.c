@@ -62,13 +62,13 @@ ps1_status ps1_workload_load(const char *path, ps1_workload *out, ps1_diag *diag
        See "Workload Refusals" in the manual. */
 
     /* TODO: Refuse an arrival below the arrival on the earlier line.
-       Write "ps1: workload line N: arrival A falls below arrival B".
+       Write "ps1: workload line N: arrival <arrival> falls below arrival <earlier>".
        cases/parse/descending_arrival.work
        See "The Workload File" in the manual. */
 
     /* TODO: Refuse an arrival beyond the total burst of the earlier lines.
        The work clock can never reach it, so the run would stall.
-       Write "ps1: workload line N: arrival A is beyond the B ticks that arrive before it".
+       Write "ps1: workload line N: arrival <arrival> is beyond the <ticks> ticks that arrive before it".
        cases/parse/unreachable_arrival.work, cases/parse/arrival_without_zero.work
        See "The Workload File" in the manual. */
 
