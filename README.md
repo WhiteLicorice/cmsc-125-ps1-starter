@@ -116,10 +116,16 @@ disables them on forks. The workflow run is part of the submission.
 
 ### Linux
 
+These commands are for Ubuntu and Debian. `sudo` runs the next command with
+administrator rights, and `-y` answers the confirmation prompts automatically.
+
 ```bash
 sudo apt update
 sudo apt install -y build-essential make git python3
 ```
+
+On another Linux distribution, install a C compiler, `make`, `git`, and Python
+3.9 or newer.
 
 ### macOS
 
