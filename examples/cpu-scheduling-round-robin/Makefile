@@ -20,19 +20,24 @@ sim: $(SOURCES) sim_engine.h
 check: sim
 	@pass=0; fail=0; \
 	for c in $(CASES); do \
-	  if ./sim $$c | cmp -s - expected/$$c.txt; then \
+	  ./sim $$c > case.out 2>&1; rc=$$?; \
+	  if [ $$rc -ne 0 ]; then \
+	    echo "$$c: FAIL (exit $$rc)"; \
+	    fail=$$((fail + 1)); \
+	  elif cmp -s expected/$$c.txt case.out; then \
 	    echo "$$c: ok"; \
 	    pass=$$((pass + 1)); \
 	  else \
-	    echo "$$c: FAIL"; \
-	    ./sim $$c | diff -u expected/$$c.txt - | head -20; \
+	    echo "$$c: FAIL (output differs)"; \
+	    diff -u expected/$$c.txt case.out | head -20; \
 	    fail=$$((fail + 1)); \
 	  fi; \
 	done; \
+	rm -f case.out; \
 	echo "$$pass of $$((pass + fail)) cases match"; \
 	test $$fail -eq 0
 
 clean:
-	rm -f sim
+	rm -f sim case.out
 
 .PHONY: all check clean

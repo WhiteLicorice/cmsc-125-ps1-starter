@@ -21,20 +21,26 @@ $(BIN): $(SOURCES) schedsim.h
 	$(CC) $(CFLAGS) -o $@ $(SOURCES)
 
 # Run every case and compare it with its expected output.
+# A case fails when the program exits nonzero, even if its output matches.
 # Exit 0 only when every case passes.
 check: all
 	@fail=0; count=0; \
 	for c in $(CASES); do \
 		count=$$((count + 1)); \
-		if ./$(BIN) $$c | diff -u expected/$$c.txt - >/dev/null; then \
+		./$(BIN) $$c > case.out 2>&1; rc=$$?; \
+		if [ $$rc -ne 0 ]; then \
+			echo "FAIL $$c (exit $$rc)"; fail=$$((fail + 1)); \
+		elif diff -u expected/$$c.txt case.out >/dev/null; then \
 			echo "PASS $$c"; \
 		else \
 			echo "FAIL $$c"; fail=$$((fail + 1)); \
+			diff -u expected/$$c.txt case.out | head -20; \
 		fi; \
 	done; \
+	rm -f case.out; \
 	echo "$$count cases, $$((count - fail)) passed, $$fail failed"; \
 	[ $$fail -eq 0 ]
 
 # Remove the built program.
 clean:
-	rm -f $(BIN)
+	rm -f $(BIN) case.out

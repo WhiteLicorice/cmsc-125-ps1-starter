@@ -24,7 +24,7 @@ $(PROGS): %: %.c
 	$(CC) $(CFLAGS) -o $@ $<
 
 clean:
-	rm -f $(PROGS) raw.txt got.txt exp.txt out.txt
+	rm -f $(PROGS) raw.txt got.txt exp.txt out.txt unsorted.txt shell.in script.out
 
 check: all
 	@set -u; \
@@ -34,7 +34,9 @@ check: all
 	report() { if [ "$$1" = 1 ]; then ok "$$2"; else no "$$2" "$$3"; fi; }; \
 	\
 	verdict=1; \
-	./fork_basic | sort > raw.txt; \
+	./fork_basic > unsorted.txt 2>&1; rc=$$?; \
+	[ $$rc -eq 0 ] || verdict=0; \
+	sort unsorted.txt > raw.txt; \
 	sed 's/[0-9][0-9]*/N/g' raw.txt > got.txt; \
 	printf 'child: pid N fork N\nparent: pid N fork N\n' > exp.txt; \
 	diff -u exp.txt got.txt > /dev/null || verdict=0; \
@@ -46,7 +48,8 @@ check: all
 	  "the two lines or their return values do not match the fork contract"; \
 	\
 	verdict=1; \
-	./fork_wait > raw.txt; \
+	./fork_wait > raw.txt 2>&1; rc=$$?; \
+	[ $$rc -eq 0 ] || verdict=0; \
 	sed 's/[0-9][0-9]*/N/g' raw.txt > got.txt; \
 	printf 'child: pid N\nparent: pid N waited for N\n' > exp.txt; \
 	diff -u exp.txt got.txt > /dev/null || verdict=0; \
@@ -56,31 +59,39 @@ check: all
 	  "the child line is not first, or wait did not return the child pid"; \
 	\
 	verdict=1; \
-	./fork_copy > got.txt; \
+	./fork_copy > got.txt 2>&1; rc=$$?; \
+	[ $$rc -eq 0 ] || verdict=0; \
 	printf 'child: x = 400\nparent: x = 100\nparent: x = 300 after the change\n' > exp.txt; \
 	diff -u exp.txt got.txt > /dev/null || verdict=0; \
 	report "$$verdict" fork_copy "the parent did not keep its own copy of x"; \
 	\
 	verdict=1; \
-	./fork_exec > got.txt; \
+	./fork_exec > got.txt 2>&1; rc=$$?; \
+	[ $$rc -eq 0 ] || verdict=0; \
 	printf 'the child is now echo\nparent: the child finished\n' > exp.txt; \
 	diff -u exp.txt got.txt > /dev/null || verdict=0; \
 	report "$$verdict" fork_exec "the child did not run echo, or the parent did not wait"; \
 	\
 	verdict=1; \
-	printf 'echo one\necho two\n' | ./shell_loop > got.txt; \
+	printf 'echo one\necho two\n' > shell.in; \
+	./shell_loop < shell.in > got.txt 2>&1; rc=$$?; \
+	[ $$rc -eq 0 ] || verdict=0; \
 	printf 'one\ntwo\n' > exp.txt; \
 	diff -u exp.txt got.txt > /dev/null || verdict=0; \
 	report "$$verdict" shell_loop "the loop did not run both commands in order"; \
 	\
 	verdict=1; \
-	./buffering > got.txt; \
+	./buffering > got.txt 2>&1; rc=$$?; \
+	[ $$rc -eq 0 ] || verdict=0; \
 	printf 'before fork\nchild\nbefore fork\nparent\n' > exp.txt; \
 	diff -u exp.txt got.txt > /dev/null || verdict=0; \
-	./buffering flush > got.txt; \
+	./buffering flush > got.txt 2>&1; rc=$$?; \
+	[ $$rc -eq 0 ] || verdict=0; \
 	printf 'before fork\nchild\nparent\n' > exp.txt; \
 	diff -u exp.txt got.txt > /dev/null || verdict=0; \
-	script -qc ./buffering /dev/null | tr -d '\r' > got.txt; \
+	script -e -qc ./buffering /dev/null > script.out 2>&1; rc=$$?; \
+	[ $$rc -eq 0 ] || verdict=0; \
+	tr -d '\r' < script.out > got.txt; \
 	printf 'before fork\nchild\nparent\n' > exp.txt; \
 	diff -u exp.txt got.txt > /dev/null || verdict=0; \
 	report "$$verdict" buffering \

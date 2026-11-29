@@ -4,9 +4,9 @@
 #   make check    build the simulator, run every case, and compare its output
 #   make clean    delete the simulator
 #
-# check compares each case's output against expected/<case>.txt. The simulator
-# is deterministic, so every comparison is exact. Each run prints the schedule
-# and the metrics for one workload.
+# check runs each case, compares its output byte for byte with
+# expected/<case>.txt, and repeats a failing case's diff. The comparison reads
+# the files with cmp, so a missing or extra trailing newline fails.
 
 CC      := cc
 CFLAGS  := -std=c11 -Wall -Wextra -Werror
@@ -20,8 +20,10 @@ mlfq: mlfq.c
 check: mlfq
 	@pass=0; fail=0; \
 	for case in $(CASES); do \
-	  ./mlfq --case $$case > mlfq.tmp.out; \
-	  if [ "$$(cat expected/$$case.txt)" = "$$(cat mlfq.tmp.out)" ]; then \
+	  ./mlfq --case $$case > mlfq.tmp.out 2>&1; rc=$$?; \
+	  if [ $$rc -ne 0 ]; then \
+	    echo "$$case: FAIL (exit $$rc)"; fail=$$((fail + 1)); \
+	  elif cmp -s expected/$$case.txt mlfq.tmp.out; then \
 	    echo "$$case: ok"; \
 	    pass=$$((pass + 1)); \
 	  else \

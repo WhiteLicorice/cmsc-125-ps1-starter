@@ -21,18 +21,18 @@ check: all
 	@fail=0; count=0; \
 	report() { count=$$((count + 1)); \
 		if [ "$$1" = ok ]; then echo "PASS $$2"; else echo "FAIL $$2"; fail=$$((fail + 1)); fi; }; \
-	out=$$(./raw_syscall 2>&1); \
+	out=$$(./raw_syscall 2>&1); rc=$$?; \
 	exp=$$(printf 'limited direct execution\nlimited direct execution\nlibc write returned 25\nsyscall write returned 25'); \
-	[ "$$out" = "$$exp" ] && report ok raw_syscall || report bad raw_syscall; \
-	out=$$(./trap_cost 2>&1); \
+	[ $$rc -eq 0 ] && [ "$$out" = "$$exp" ] && report ok raw_syscall || report bad raw_syscall; \
+	out=$$(./trap_cost 2>&1); rc=$$?; \
 	plain=$$(printf '%s\n' "$$out" | awk -F= '/^plain_call_ns=/{print $$2}'); \
 	trap=$$(printf '%s\n' "$$out" | awk -F= '/^trap_call_ns=/{print $$2}'); \
-	awk -v p="$$plain" -v t="$$trap" 'BEGIN{exit !(t > p)}' && report ok trap_cost || report bad trap_cost; \
-	out=$$(./timer_interrupt 2>&1); \
+	[ $$rc -eq 0 ] && awk -v p="$$plain" -v t="$$trap" 'BEGIN{exit !(t > p)}' && report ok trap_cost || report bad trap_cost; \
+	out=$$(./timer_interrupt 2>&1); rc=$$?; \
 	first=$$(printf '%s\n' "$$out" | sed -n '1p'); \
 	deliveries=$$(printf '%s\n' "$$first" | sed -n 's/^timer fired \([0-9][0-9]*\) times$$/\1/p'); \
 	iters=$$(printf '%s\n' "$$out" | sed -n 's/^loop iterations: //p'); \
-	[ -n "$$deliveries" ] && [ "$$deliveries" -ge 20 ] && [ -n "$$iters" ] && [ "$$iters" -gt 0 ] && report ok timer_interrupt || report bad timer_interrupt; \
+	[ $$rc -eq 0 ] && [ -n "$$deliveries" ] && [ "$$deliveries" -ge 20 ] && [ -n "$$iters" ] && [ "$$iters" -gt 0 ] && report ok timer_interrupt || report bad timer_interrupt; \
 	echo "$$count examples, $$((count - fail)) passed, $$fail failed"; \
 	[ $$fail -eq 0 ]
 

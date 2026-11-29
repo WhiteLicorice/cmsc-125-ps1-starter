@@ -4,9 +4,10 @@
 #   make check    build every example, run it, and compare its output
 #   make clean    delete the binaries and the files the examples write
 #
-# check merges each example's standard output and standard error, and compares
-# the result against expected/<name>.txt. Every example is deterministic, so
-# every comparison is exact. Each run is capped at ten seconds. Every top
+# check merges each example's standard output and standard error into a file,
+# and compares the result byte for byte with expected/<name>.txt. Every example
+# is deterministic, so every comparison is exact, and a missing or extra
+# trailing newline fails. Each run is capped at ten seconds. Every top
 # process reaps the children it forks. In pipe_eof and orphan the middle child
 # exits without reaping its grandchild.
 #
@@ -16,7 +17,7 @@
 CC       := cc
 CFLAGS   := -std=c11 -Wall -Wextra -Werror -D_POSIX_C_SOURCE=200809L
 EXAMPLES := fd_table redirect pipe_basic pipe_eof zombie orphan signal_kill
-RUNTIME  := fd_table.txt redirect.out
+RUNTIME  := fd_table.txt redirect.out example.out
 
 all: $(EXAMPLES)
 
@@ -26,21 +27,22 @@ $(EXAMPLES): %: %.c
 check: all
 	@pass=0; fail=0; \
 	for ex in $(EXAMPLES); do \
-	  out=$$(timeout 10 ./$$ex 2>&1); rc=$$?; \
+	  timeout 10 ./$$ex > example.out 2>&1; rc=$$?; \
 	  if [ $$rc -ne 0 ]; then \
 	    echo "$$ex: FAIL (exit $$rc)"; \
 	    fail=$$((fail + 1)); \
 	    continue; \
 	  fi; \
-	  if [ "$$out" = "$$(cat expected/$$ex.txt)" ]; then \
+	  if cmp -s expected/$$ex.txt example.out; then \
 	    echo "$$ex: ok"; \
 	    pass=$$((pass + 1)); \
 	  else \
 	    echo "$$ex: FAIL (output differs)"; \
-	    printf '%s\n' "$$out" | diff -u expected/$$ex.txt - | head -20; \
+	    diff -u expected/$$ex.txt example.out | head -20; \
 	    fail=$$((fail + 1)); \
 	  fi; \
 	done; \
+	rm -f example.out; \
 	echo "$$pass of $$((pass + fail)) outputs match"; \
 	test $$fail -eq 0
 
