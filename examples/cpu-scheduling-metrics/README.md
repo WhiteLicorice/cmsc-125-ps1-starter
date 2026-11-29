@@ -8,7 +8,7 @@ output of every case is in `expected/`. Every case runs on the same model and a
 whole-number clock, so the same input always produces the same output on every
 host.
 
-This folder holds the seven worked-example cases only.
+This folder holds the seven worked-example cases.
 
 ## The Model
 
@@ -256,8 +256,8 @@ Build these inside Ubuntu. Run them there, on any of the three hosts:
 | macOS | The Ubuntu 24.04 Server virtual machine from b1 Part 4, run under UTM |
 | Linux | Your own kernel |
 
-`schedsim.c` uses the C standard library only. It builds and runs on native
-macOS and on native Linux too.
+`schedsim.c` uses the C standard library only. It also builds on native macOS
+and on native Linux. Build and run it on the Ubuntu guest in the table above.
 
 ## Machine Used for These Runs
 

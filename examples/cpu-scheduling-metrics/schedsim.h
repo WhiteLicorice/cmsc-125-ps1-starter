@@ -3,8 +3,7 @@
  *
  * Shared declarations for the CMSC 125 scheduling simulator.
  *
- * The program that links schedsim.c supplies the case list. This build
- * supplies the demo and worked-example cases in demo_cases.c.
+ * demo_cases.c holds the cases this program runs.
  */
 
 #ifndef SCHEDSIM_H

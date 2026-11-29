@@ -1,9 +1,8 @@
 # Build and check the "CPU Scheduling and Multilevel Feedback Queues" simulator.
 #
-# schedsim.c holds the model and the printer. demo_cases.c holds the cases.
-# Each case prints one schedule and its metrics. make check compares the output
-# of every case with the recorded output in expected/. This folder holds only
-# the worked-example cases.
+# schedsim.c holds the model and the printer. demo_cases.c holds the cases this
+# program runs. Each case prints one schedule and its metrics. make check
+# compares the output of every case with the recorded output in expected/.
 
 CC       ?= cc
 CFLAGS   := -std=c11 -Wall -Wextra -Werror
