@@ -88,16 +88,22 @@ Collaboration.
 
 ## The First Run
 
-A fresh clone builds without warnings. It passes 8 of the 58 cases and exits 1. The same run reports no passing invariant
-check. The failed-fork check gives the cause: `workload.c` isn't
-implemented, so the run fails at exit 65 before any fork attempt. A check
-reports a skip instead in two cases. With no load line it skips, whatever the
-exit code, because nothing could interpose a `fork`. With a load line and exit 0
-it skips too, since it can't test failure handling.
+A fresh clone builds without warnings. It passes 8 of the 59 cases and exits 1.
+The same run reports no passing invariant check. The failed-fork check gives the
+cause: `workload.c` isn't implemented, so the run fails at exit 65 before any
+fork attempt.
+
+That check loads a shim, a small library the dynamic loader inserts into a
+process. The shim prints one line, the load line, when the loader loads it. The
+shim interposes on `fork`: it replaces the library's `fork` with a version that
+fails the second call. A check reports a skip instead in two
+cases. With no load line it skips, whatever the exit code, because nothing could
+interpose a `fork`. With a load line and exit 0 it skips too, since it can't test
+failure handling.
 The 8 passing cases test nothing you wrote. They check command-line refusals.
 `src/main.c` is complete, so it refuses a bad option before your code runs.
 
-The other 50 cases need `src/workload.c`, `src/controller.c`, `src/worker.c`,
+The other 51 cases need `src/workload.c`, `src/controller.c`, `src/worker.c`,
 and `src/report.c`. The workflow in the Actions tab is red for the same reason.
 That state is correct for a starter. Your fork passes after you implement the
 four files.
@@ -127,6 +133,9 @@ Check the Python 3 version. macOS ships Python 3 with the command line tools.
 ```bash
 python3 --version
 ```
+
+`check.sh` needs Python 3.9 or newer. If the version is older, install a newer
+Python with Homebrew as the manual's Setup section shows.
 
 ### Windows Through WSL2 Ubuntu
 
@@ -168,9 +177,12 @@ git --version
 python3 --version
 ```
 
+`check.sh` needs Python 3.9 or newer. If the version is older, install a newer
+Python with Homebrew as the manual's Setup section shows.
+
 ## The Corpus
 
-The 58 cases under `cases/` are the cases the instructor grades with. Each
+The 59 cases under `cases/` are the cases the instructor grades with. Each
 `.work` file holds a workload. Each `.args` file holds the command line. Each
 `.expect` file holds the expected exit code, the expected diagnostic, and the
 paper schedule. It shows the dispatch order without an overrun.
@@ -188,10 +200,10 @@ Host conditions affect each tick, so no exact time applies. An overrun moves
 ticks between runs. The runner checks each run against its own trace. The
 manual states the window and explains the overrun.
 
-`check.sh` runs three checks in order: the public cases, the five invariant
+`check.sh` runs three checks in order: the public cases, the six invariant
 checks, and the two parallel-run checks. The invariant checks cover signal
-cleanup, a failed fork, unrelated processes, policy replay, and an interrupt
-cleanup. The parallel-run
+cleanup, a failed fork, unrelated processes, policy replay, an interrupt
+cleanup, and the reap of every worker. The parallel-run
 checks keep two runs apart. One starts a separate run. Its process must survive
 the checker. The other runs two checkers at once. Both must agree. No hidden
 suite exists.

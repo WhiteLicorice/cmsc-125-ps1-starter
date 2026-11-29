@@ -40,7 +40,9 @@ void ps1_worker_main(const ps1_workload *wl, size_t index)
     /* TODO: Burn one tick with ps1_tick.
        Use the previous result as the input to each tick.
        Pass that result into the progress byte, so the byte depends on it.
-       A seed that reaches no output lets the compiler delete the loop.
+       The byte must be in 0..127, for example `result & 0x7f`, so it never
+       equals PS1_STOP_BYTE. A seed that reaches no output lets the compiler
+       delete the loop.
        See "One Tick Is One Piece of Work" in the manual. */
 
     /* TODO: Write one byte on standard output for each finished tick.

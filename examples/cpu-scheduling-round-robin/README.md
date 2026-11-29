@@ -55,7 +55,7 @@ Build these in Ubuntu. Run them there, on any of the three hosts:
 | Linux | Your own kernel |
 
 The programs are POSIX C. They also build on native macOS. Build and run them
-on the Ubuntu guest in the table above.
+on the Ubuntu system in the table above.
 
 ## The Model
 

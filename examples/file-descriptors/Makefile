@@ -6,8 +6,9 @@
 #
 # check merges each example's standard output and standard error, and compares
 # the result against expected/<name>.txt. Every example is deterministic, so
-# every comparison is exact. Each run is capped at ten seconds. Every example
-# reaps its own children before it exits.
+# every comparison is exact. Each run is capped at ten seconds. Every top
+# process reaps the children it forks. In pipe_eof and orphan the middle child
+# exits without reaping its grandchild.
 #
 # Every example sets stdout unbuffered, so the order you see is the order the
 # writes reached the pipe.

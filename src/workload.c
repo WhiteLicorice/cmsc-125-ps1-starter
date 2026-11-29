@@ -84,6 +84,12 @@ ps1_status ps1_workload_load(const char *path, ps1_workload *out, ps1_diag *diag
        cases/parse/total_burst.work, cases/parse/max_burst.work
        See "The Workload File" in the manual. */
 
+    /* TODO: If a read fails, write "ps1: cannot read workload '<path>'" to *diag.
+       Return PS1_ERR_REJECTED. A directory opens like a file, and the first
+       read of it fails, so this check catches a path that is a directory.
+       cases/parse/directory_workload.work
+       See "Workload Refusals" in the manual. */
+
     /* TODO: Refuse a workload that holds no workers.
        Write "ps1: workload has no workers".
        cases/parse/empty_workload.work

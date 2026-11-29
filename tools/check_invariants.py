@@ -28,6 +28,9 @@ own:
    published runner's, so the check and the corpus agree.
 5. A SIGINT run ends every worker and leaves none behind. The check sends the
    signal mid-run and then looks for a surviving process in the run's group.
+6. Every worker is reaped on the success, fault, and SIGINT paths. A second
+   preload shim counts the controller's children and prints one summary line at
+   exit. Any child still on the list at exit was never reaped.
 
 Usage: python3 check_invariants.py <work directory with a built starter>
 Exit code: 0 when every check passes, 1 otherwise.
@@ -304,15 +307,116 @@ pid_t fork(void)
 FORK_SHIM_MARKER = "ps1-fork-shim: refusing fork"
 FORK_SHIM_LOAD_MARKER = "ps1-fork-shim: loaded"
 
+# The reap shim counts every child the controller forks and every child it
+# reaps. The controller exits through the C library, so the destructor runs and
+# prints one summary line: the forks it made and the children it never reaped.
+# A worker that leaves by `_exit` skips the destructor. A worker that returns
+# from `main` prints a summary of its own, and the check reads the entry with
+# the most forks, which is the controller's.
+REAP_SHIM_SOURCE = """
+#define _GNU_SOURCE
+#include <dlfcn.h>
+#include <stdio.h>
+#include <sys/types.h>
+#include <sys/wait.h>
+#include <unistd.h>
 
-def build_fork_shim(directory):
-    """Compiles the shim. Returns its path, or raises when it cannot build."""
-    source = directory / "fork_refusal.c"
-    source.write_text(FORK_SHIM_SOURCE, encoding="utf-8")
+#define PS1_SHIM_MAX_CHILDREN 64
+
+static pid_t children[PS1_SHIM_MAX_CHILDREN];
+static int child_count;
+static int forks;
+
+static void forget(pid_t pid)
+{
+    int i;
+
+    for (i = 0; i < child_count; i++) {
+        if (children[i] == pid) {
+            children[i] = children[--child_count];
+            return;
+        }
+    }
+}
+
+__attribute__((constructor))
+static void ps1_reap_shim_loaded(void)
+{
+    fprintf(stderr, "ps1-reap-shim: loaded\\n");
+}
+
+__attribute__((destructor))
+static void ps1_reap_shim_report(void)
+{
+    fprintf(stderr, "ps1-reap-shim: forked %d unreaped %d\\n",
+            forks, child_count);
+}
+
+pid_t fork(void)
+{
+    static pid_t (*real_fork)(void);
+    pid_t pid;
+
+    if (real_fork == NULL) {
+        real_fork = (pid_t (*)(void))dlsym(RTLD_NEXT, "fork");
+    }
+    pid = real_fork();
+    if (pid > 0) {
+        forks++;
+        if (child_count < PS1_SHIM_MAX_CHILDREN) {
+            children[child_count++] = pid;
+        }
+    } else if (pid == 0) {
+        /* The child starts with no children of its own. */
+        child_count = 0;
+        forks = 0;
+    }
+    return pid;
+}
+
+pid_t waitpid(pid_t pid, int *status, int options)
+{
+    static pid_t (*real_waitpid)(pid_t, int *, int);
+    pid_t got;
+
+    if (real_waitpid == NULL) {
+        real_waitpid = (pid_t (*)(pid_t, int *, int))dlsym(RTLD_NEXT, "waitpid");
+    }
+    got = real_waitpid(pid, status, options);
+    if (got > 0) {
+        forget(got);
+    }
+    return got;
+}
+
+pid_t wait(int *status)
+{
+    static pid_t (*real_wait)(int *);
+    pid_t got;
+
+    if (real_wait == NULL) {
+        real_wait = (pid_t (*)(int *))dlsym(RTLD_NEXT, "wait");
+    }
+    got = real_wait(status);
+    if (got > 0) {
+        forget(got);
+    }
+    return got;
+}
+"""
+
+REAP_SHIM_LOAD_MARKER = "ps1-reap-shim: loaded"
+REAP_SHIM_SUMMARY = "ps1-reap-shim: forked "
+
+
+def build_shim(directory, name, source):
+    """Compiles one shim. Returns its path, or raises when it cannot build."""
+    source_path = directory / f"{name}.c"
+    source_path.write_text(source, encoding="utf-8")
     suffix = "dylib" if sys.platform == "darwin" else "so"
-    library = directory / f"fork_refusal.{suffix}"
+    library = directory / f"{name}.{suffix}"
     command = [os.environ.get("CC", "cc"), "-shared", "-fPIC", "-o",
-               str(library), str(source)]
+               str(library), str(source_path)]
     if sys.platform != "darwin":
         command.append("-ldl")
     result = subprocess.run(command, capture_output=True, text=True, timeout=60)
@@ -322,6 +426,150 @@ def build_fork_shim(directory):
             raise RuntimeError(diagnostic)
         raise RuntimeError(f"the compiler exited with status {result.returncode}")
     return library
+
+
+def build_fork_shim(directory):
+    """Compiles the fork-refusal shim."""
+    return build_shim(directory, "fork_refusal", FORK_SHIM_SOURCE)
+
+
+def build_reap_shim(directory):
+    """Compiles the reap-counting shim."""
+    return build_shim(directory, "reap_count", REAP_SHIM_SOURCE)
+
+
+def reap_problem(stderr, expected_forks):
+    """The verdict for one run under the reap shim.
+
+    The shim prints a load marker when it loads and a summary at exit. A
+    missing load marker is a skip, because nothing counted the children. The
+    summary with the most forks belongs to the controller. A run that forked
+    no worker never exercised the reap, so it fails.
+    """
+    if REAP_SHIM_LOAD_MARKER not in stderr:
+        return Skip("the platform did not load the reap shim, so the check "
+                    "cannot run")
+    summaries = []
+    for line in stderr.splitlines():
+        if not line.startswith(REAP_SHIM_SUMMARY):
+            continue
+        # The rest of the line is "<forked> unreaped <unreaped>".
+        fields = line[len(REAP_SHIM_SUMMARY):].split()
+        if len(fields) == 3 and fields[1] == "unreaped":
+            try:
+                summaries.append((int(fields[0]), int(fields[2])))
+            except ValueError:
+                continue
+    if not summaries:
+        return ("the shim wrote no exit summary, so the controller did not "
+                "exit through the C library")
+    forked, unreaped = max(summaries)
+    if forked == 0:
+        return "the run forked no worker, so the check never exercised the reap"
+    if forked < expected_forks:
+        return (f"the run forked {forked} worker(s), fewer than the "
+                f"{expected_forks} the case starts")
+    if unreaped > 0:
+        return f"{unreaped} child(ren) not reaped at exit"
+    return ""
+
+
+def reap_run(work, environment, arguments):
+    """Runs one path under the shim. Returns its stderr, code, and process group."""
+    process = subprocess.Popen(
+        ["./run", *arguments],
+        cwd=work, env=environment, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        text=True, start_new_session=True)
+    try:
+        stdout, stderr = process.communicate(timeout=TIMEOUT)
+    except subprocess.TimeoutExpired:
+        os.killpg(process.pid, signal.SIGKILL)
+        stdout, stderr = process.communicate(timeout=10)
+        return stderr, None, process.pid
+    return stderr, process.returncode, process.pid
+
+
+def check_reap_all(work):
+    """Every worker is reaped on the success, fault, and SIGINT paths.
+
+    The success path reaps each worker as it finishes. The fault path reaps the
+    rest after one worker dies. The interrupt path reaps every worker after
+    SIGINT. The shim reports any child the controller never reaped.
+    """
+    directory = Path(tempfile.mkdtemp(prefix="ps1-reap-shim-"))
+    try:
+        try:
+            library = build_reap_shim(directory)
+        except (OSError, subprocess.SubprocessError, RuntimeError) as error:
+            return f"the shim did not compile: {error}"
+        environment = preload_environment(library)
+        problems = []
+
+        paths = (
+            ("success", ["--policy", "fifo",
+                         "--trace-dir", str(directory / "traces-success"),
+                         "cases/normal/fifo_three.work"], 0, 2),
+            ("fault", ["--policy", "rr", "--quantum", "2",
+                       "--trace-dir", str(directory / "traces-fault"),
+                       "cases/fault/crash_mid_burst.work"], 70, 2),
+        )
+        for name, arguments, expected_exit, expected_forks in paths:
+            stderr, code, pgid = reap_run(work, environment, arguments)
+            kill_leftovers(pgid)
+            problem = reap_problem(stderr, expected_forks)
+            if isinstance(problem, Skip):
+                return problem
+            if code is None:
+                problems.append(f"the {name} path did not exit")
+                continue
+            if code != expected_exit:
+                problems.append(f"the {name} path exited {code}, expected "
+                                f"{expected_exit}")
+                continue
+            if problem:
+                problems.append(f"the {name} path: {problem}")
+
+        traces = directory / "traces-interrupt"
+        process = subprocess.Popen(
+            ["./run", "--policy", "rr", "--quantum", "25",
+             "--trace-dir", str(traces), "cases/cleanup/sigint_mid_run.work"],
+            cwd=work, env=environment, stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE, text=True, start_new_session=True)
+        deadline = time.time() + 5.0
+        while time.time() < deadline and process.poll() is None:
+            if trace_has_event(traces):
+                break
+            time.sleep(0.005)
+        time.sleep(0.02)
+        if process.poll() is not None:
+            _, stderr = process.communicate()
+            problem = reap_problem(stderr, 2)
+            if isinstance(problem, Skip):
+                return problem
+            problems.append("the interrupt path ended before the signal")
+        else:
+            process.send_signal(signal.SIGINT)
+            try:
+                _, stderr = process.communicate(timeout=TIMEOUT)
+            except subprocess.TimeoutExpired:
+                os.killpg(process.pid, signal.SIGKILL)
+                process.communicate(timeout=10)
+                stderr = ""
+                problems.append("the controller did not exit after SIGINT")
+            else:
+                if process.returncode != 130:
+                    problems.append(f"the interrupt path exited "
+                                    f"{process.returncode}, expected 130")
+                else:
+                    problem = reap_problem(stderr, 2)
+                    if isinstance(problem, Skip):
+                        return problem
+                    if problem:
+                        problems.append(f"the interrupt path: {problem}")
+        kill_leftovers(process.pid)
+        return "; ".join(problems)
+    finally:
+        shutil.rmtree(directory, ignore_errors=True)
 
 
 def preload_environment(library):
@@ -425,6 +673,7 @@ CHECKS = [
     ("the controller signals only its own children", check_unrelated_process),
     ("each run follows the policy", check_policy_validity),
     ("a SIGINT run leaves no worker behind", check_interrupt_cleanup),
+    ("every worker is reaped on every exit path", check_reap_all),
 ]
 
 

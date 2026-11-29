@@ -13,9 +13,11 @@
  *     that level. A job in the bottom queue does not move down.
  *   - A new job enters at the tail of Q1.
  *   - A job that stops running returns to the tail of its queue. It starts
- *     a fresh slice when it runs again.
- *   - A job is preempted only when another job arrives in a strictly
- *     higher queue, or at a boost.
+ *     a fresh slice when it runs again. A job that stopped at the end of the
+ *     previous tick runs before a job that arrives on this tick.
+ *   - The scheduler stops a running job in four cases. Another job arrives in
+ *     a strictly higher queue, the job reaches its allotment, the job yields,
+ *     or a boost occurs. A same-queue arrival waits its turn.
  *   - A boost moves every unfinished job to Q1 at the end of each period.
  *   - Switching costs no time. The program prints each idle millisecond.
  *

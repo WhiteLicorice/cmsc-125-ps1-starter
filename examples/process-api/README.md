@@ -5,7 +5,8 @@ This folder holds one C program per example in "Processes and the Process API" i
 Each program shows one fact about `fork`. Run the checks on Linux. On Windows,
 run them inside Ubuntu under WSL2. On macOS, run them inside the Ubuntu virtual
 machine from Part 4 of the b1 bootcamp, which uses UTM and Ubuntu 24.04 Server.
-Build every program inside that guest. Run every command inside that guest.
+Build every program inside the Ubuntu system you use, and run every command
+there.
 
 ## Build and Check
 

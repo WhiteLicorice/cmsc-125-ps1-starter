@@ -17,7 +17,8 @@ ps1_status ps1_controller_run(const ps1_workload *wl, const ps1_options *opts,
 
     /* TODO: Install the SIGINT handler without SA_RESTART.
        An interrupted read returns -1 and sets errno to EINTR. The controller checks the handler's flag.
-       See "Every Exit Path" in the manual. */
+       Ignore SIGPIPE in the same setup with signal(SIGPIPE, SIG_IGN).
+       See "Every Exit Path" and "The Signal Contract" in the manual. */
 
     /* TODO: Open the trace writer for opts->trace_dir.
        See "The Trace" in the manual. */
@@ -49,7 +50,10 @@ ps1_status ps1_controller_run(const ps1_workload *wl, const ps1_options *opts,
     /* TODO: Release a worker by writing one byte on its control pipe.
        No tick runs before the controller releases the worker. A byte written
        before the worker's read stays in the pipe, so the release is never
-       lost.
+       lost. The worker may have ended already, and a write to a pipe with no
+       reader raises SIGPIPE, which ends the controller by default. With
+       SIGPIPE ignored, the write returns -1 with EPIPE, and you report
+       "ps1: cannot continue worker '<name>'".
        See "Stopping and Continuing" in the manual. */
 
     /* TODO: Admit every worker whose arrival tick the clock has reached.

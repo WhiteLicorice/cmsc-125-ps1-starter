@@ -257,7 +257,7 @@ Build these inside Ubuntu. Run them there, on any of the three hosts:
 | Linux | Your own kernel |
 
 `schedsim.c` uses the C standard library only. It also builds on native macOS
-and on native Linux. Build and run it on the Ubuntu guest in the table above.
+and on native Linux. Build and run it on the Ubuntu system in the table above.
 
 ## Machine Used for These Runs
 
