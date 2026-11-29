@@ -93,13 +93,14 @@ The same run reports no passing invariant check. The failed-fork check gives the
 cause: `workload.c` isn't implemented, so the run fails at exit 65 before any
 fork attempt.
 
-That check loads a shim, a small library the dynamic loader inserts into a
-process. The shim prints one line, the load line, when the loader loads it. The
+That check loads two shims, small libraries the dynamic loader inserts into a
+process. Each prints one line when it loads, the load line. One
 shim interposes on `fork`: it replaces the library's `fork` with a version that
-fails the second call. A check reports a skip instead in two
-cases. With no load line it skips, whatever the exit code, because nothing could
-interpose a `fork`. With a load line and exit 0 it skips too, since it can't test
-failure handling.
+fails the second call. The other counts the forked child, so the check fails when
+the path never reaps it. A check reports a skip instead in two
+cases. With no fork load line it skips, whatever the exit code, because nothing
+could interpose a `fork`. With a load line and exit 0 it skips too, since it
+can't test failure handling.
 The 8 passing cases test nothing you wrote. They check command-line refusals.
 `src/main.c` is complete, so it refuses a bad option before your code runs.
 

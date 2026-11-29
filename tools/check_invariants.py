@@ -645,10 +645,13 @@ def check_fork_failure(work):
         shutil.rmtree(directory, ignore_errors=True)
 
 
+SHIM_PREFIXES = ("ps1-fork-shim:", "ps1-reap-shim:")
+
+
 def first_controller_line(stderr):
-    """The controller's first stderr line. The shim's own markers go first."""
+    """The controller's first stderr line. The shims' own markers go first."""
     lines = [line for line in stderr.splitlines()
-             if line.strip() and not line.startswith("ps1-fork-shim:")]
+             if line.strip() and not line.startswith(SHIM_PREFIXES)]
     return lines[0] if lines else "no output"
 
 
