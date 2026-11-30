@@ -5,11 +5,14 @@ This C17 project is the starter for the CMSC 125 Problem Set 1 controller. The
 controller forks worker processes and decides which one runs. It asks the
 running worker to stop with `SIGTSTP`. Each child starts the same program again
 in worker mode, with `execvp`, and reports its ticks on descriptor 1. The child
-waits at birth for a release byte on descriptor 0 and at each stop. In round
-robin, the controller requests preemption at the quantum if the worker has
-ticks left. The worker may report additional ticks before it honors the stop
-request. This README gives the repository map, the commands, the starting state,
-and the three host routes.
+waits at birth for a release byte on descriptor 0 and at each stop.
+
+In round robin, the controller requests preemption at the quantum if the worker
+has ticks left. The worker may report additional ticks before it honors the stop
+request.
+
+This README gives the repository map, the commands, the starting state, and the
+three host routes.
 
 This project runs on Linux, on macOS, and on Windows through WSL2 Ubuntu. The
 controller uses POSIX calls only.
@@ -100,10 +103,11 @@ That check loads two shims, small libraries the dynamic loader inserts into a
 process. Each prints one line when it loads, the load line. One
 shim interposes on `fork`: it replaces the library's `fork` with a version that
 fails the second call. The other counts the forked child, so the check fails when
-the path never reaps it. A check reports a skip instead in two
-cases. With no fork load line it skips, whatever the exit code, because nothing
-could interpose a `fork`. With a load line and exit 0 it skips too, since it
-can't test failure handling.
+the path never reaps it.
+
+A check reports a skip instead in two cases. With no fork load line it skips,
+whatever the exit code, because nothing could interpose a `fork`. With a load
+line and exit 0 it skips too, since it can't test failure handling.
 
 The other 51 cases need `src/workload.c`, `src/controller.c`, `src/worker.c`,
 and `src/report.c`. The workflow in the Actions tab is red for the same reason.
@@ -205,15 +209,18 @@ The runner replays each run from its traces and checks the policy decisions.
 It checks the round-robin preemption decision at exactly `quantum` bytes. The
 worker may report more ticks before it honors the stop request. A stopped worker
 gains no tick before its next dispatch. Reported tick counts and averages must
-match the run's trace. The runner checks measured time against a stated window.
-Host conditions affect each tick, so no exact time applies. An overrun moves
-ticks between runs. The runner checks each run against its own trace. The
-manual states the window and explains the overrun.
+match the run's trace.
+
+The runner checks measured time against a stated window. Host conditions affect
+each tick, so no exact time applies. An overrun moves ticks between runs. The
+runner checks each run against its own trace. The manual states the window and
+explains the overrun.
 
 `check.sh` runs three checks in order: the public cases, the six invariant
 checks, and the two parallel-run checks. The invariant checks cover signal
 cleanup, a failed fork, unrelated processes, policy replay, an interrupt
-cleanup, and the reap of every worker. The parallel-run
-checks keep two runs apart. One starts a separate run. Its process must survive
-the checker. The other runs two checkers at once. Both must agree. No hidden
-suite exists.
+cleanup, and the reap of every worker. No hidden suite exists.
+
+The parallel-run checks keep two runs apart. One starts a separate run. Its
+process must survive the checker. The other runs two checkers at once. Both must
+agree.

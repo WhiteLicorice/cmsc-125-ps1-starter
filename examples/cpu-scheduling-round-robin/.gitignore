@@ -1,2 +1,5 @@
 # Build output. The documented make target writes this in this directory.
 /sim
+
+# The comparison file that make check writes. A stopped run does not remove it.
+/case.out

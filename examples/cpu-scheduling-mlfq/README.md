@@ -81,10 +81,12 @@ slice in one run.
   waits its turn.
 - A boost moves every unfinished job to Q1. The boost period is 8 ms in the
   `boost-on` case. A job that arrives in the same millisecond as a boost enters
-  Q1 before the boost. The job that was running joins the head of its own queue
-  before the merge. It stays ahead of the other jobs at its level. The queues
-  merge in the order Q1, then Q2, then Q3. Each queue keeps its own order. Every
-  boosted job starts a fresh slice and a fresh allotment.
+  Q1 before the boost.
+
+  The job that was running joins the head of its own queue before the merge. It
+  stays ahead of the other jobs at its level. The queues merge in the order Q1,
+  then Q2, then Q3. Each queue keeps its own order. Every boosted job starts a
+  fresh slice and a fresh allotment.
 - Switching costs no time. A millisecond with no ready job is idle.
 
 ## The Cases

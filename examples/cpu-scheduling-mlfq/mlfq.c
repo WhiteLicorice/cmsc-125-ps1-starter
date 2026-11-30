@@ -40,7 +40,6 @@
 
 #define MAX_JOBS   32
 #define MAX_LEVELS 4
-#define MAX_ARGS   64
 
 enum { NOT_ARRIVED, WAITING, FINISHED };
 
@@ -342,169 +341,63 @@ static void report(struct sim *s)
     printf("%-6s %4s %7s %11s %9s\n", "average", "", "", average[0], average[1]);
 }
 
-static int parse_numbers(const char *text, int *out, int maximum)
-{
-    int n = 0;
-    const char *p = text;
-
-    while (*p != '\0') {
-        char *end = NULL;
-        long value = strtol(p, &end, 10);
-
-        if (end == p || value < 0)
-            return -1;
-        if (n >= maximum)
-            return -1;
-        out[n++] = (int)value;
-        p = end;
-        if (*p == ',')
-            p++;
-        else if (*p != '\0')
-            return -1;
-    }
-
-    return n;
-}
-
-static int parse_job(struct job *j, char *text)
-{
-    char *fields[4];
-    int n = 0;
-
-    fields[n++] = text;
-    for (char *p = text; *p != '\0'; p++) {
-        if (*p == ',') {
-            *p = '\0';
-            if (n >= 4)
-                return -1;
-            fields[n++] = p + 1;
-        }
-    }
-    if (n < 3 || n > 4)
-        return -1;
-
-    snprintf(j->id, sizeof j->id, "%s", fields[0]);
-    j->arrival = atoi(fields[1]);
-    j->cpu = atoi(fields[2]);
-    j->yield_after = n == 4 ? atoi(fields[3]) : 0;
-    if (j->arrival < 0 || j->cpu <= 0 || j->yield_after < 0)
-        return -1;
-
-    return 0;
-}
-
-static int parse(struct model *m, int argc, char **argv)
-{
-    m->levels = 3;
-    m->slice[0] = 2;
-    m->slice[1] = 4;
-    m->slice[2] = 8;
-    m->slice[3] = 0;
-    m->allot[0] = 4;
-    m->allot[1] = 8;
-    m->allot[2] = 0;
-    m->allot[3] = 0;
-    m->boost = 0;
-    m->accounting = ACCT_ALLOTMENT;
-    m->njobs = 0;
-
-    for (int i = 1; i < argc; i++) {
-        if (strcmp(argv[i], "--slice") == 0 && i + 1 < argc) {
-            int n = parse_numbers(argv[++i], m->slice, MAX_LEVELS);
-
-            if (n < 1)
-                return -1;
-            m->levels = n;
-        } else if (strcmp(argv[i], "--allot") == 0 && i + 1 < argc) {
-            int values[MAX_LEVELS];
-
-            int n = parse_numbers(argv[++i], values, MAX_LEVELS);
-
-            if (n < 0)
-                return -1;
-            for (int k = 0; k < MAX_LEVELS; k++)
-                m->allot[k] = k < n ? values[k] : 0;
-        } else if (strcmp(argv[i], "--boost") == 0 && i + 1 < argc) {
-            m->boost = atoi(argv[++i]);
-            if (m->boost < 0)
-                return -1;
-        } else if (strcmp(argv[i], "--accounting") == 0 && i + 1 < argc) {
-            const char *which = argv[++i];
-
-            if (strcmp(which, "allotment") == 0)
-                m->accounting = ACCT_ALLOTMENT;
-            else if (strcmp(which, "slice") == 0)
-                m->accounting = ACCT_SLICE;
-            else
-                return -1;
-        } else if (strcmp(argv[i], "--job") == 0 && i + 1 < argc) {
-            if (m->njobs >= MAX_JOBS)
-                return -1;
-            if (parse_job(&m->jobs[m->njobs], argv[++i]) != 0)
-                return -1;
-            m->njobs++;
-        } else {
-            return -1;
-        }
-    }
-
-    if (m->njobs == 0)
-        return -1;
-
-    return 0;
-}
-
-static const char *case_body(const char *name)
-{
-    static const struct {
-        const char *name;
-        const char *body;
-    } cases[] = {
-        { "learning",
-          "--slice 2,4,8 --allot 4,8 --boost 0 --accounting allotment"
-          " --job A,0,20 --job B,5,3 --job C,6,3" },
-        { "gaming-old",
-          "--slice 2,4,8 --allot 4,8 --boost 0 --accounting slice"
-          " --job G,0,20,1 --job H,0,4" },
-        { "gaming-new",
-          "--slice 2,4,8 --allot 4,8 --boost 0 --accounting allotment"
-          " --job G,0,20,1 --job H,0,4" },
-        { "boost-off",
-          "--slice 2,4,8 --allot 4,8 --boost 0 --accounting allotment"
-          " --job L,0,8 --job s1,4,4 --job s2,8,4 --job s3,12,4" },
-        { "boost-on",
-          "--slice 2,4,8 --allot 4,8 --boost 8 --accounting allotment"
-          " --job L,0,8 --job s1,4,4 --job s2,8,4 --job s3,12,4" },
-    };
-
-    for (size_t i = 0; i < sizeof cases / sizeof cases[0]; i++)
-        if (strcmp(cases[i].name, name) == 0)
-            return cases[i].body;
-
-    return NULL;
-}
-
-static int split_words(char *line, char **out, int maximum)
-{
-    int n = 0;
-    char *p = line;
-
-    while (*p != '\0') {
-        while (*p == ' ')
-            p++;
-        if (*p == '\0')
-            break;
-        if (n >= maximum)
-            return -1;
-        out[n++] = p;
-        while (*p != '\0' && *p != ' ')
-            p++;
-        if (*p != '\0')
-            *p++ = '\0';
-    }
-
-    return n;
-}
+static const struct model cases[] = {
+    {
+        .name = "learning",
+        .levels = 3, .slice = { 2, 4, 8 }, .allot = { 4, 8 },
+        .boost = 0, .accounting = ACCT_ALLOTMENT,
+        .njobs = 3,
+        .jobs = {
+            { .id = "A", .arrival = 0, .cpu = 20 },
+            { .id = "B", .arrival = 5, .cpu = 3 },
+            { .id = "C", .arrival = 6, .cpu = 3 },
+        },
+    },
+    {
+        .name = "gaming-old",
+        .levels = 3, .slice = { 2, 4, 8 }, .allot = { 4, 8 },
+        .boost = 0, .accounting = ACCT_SLICE,
+        .njobs = 2,
+        .jobs = {
+            { .id = "G", .arrival = 0, .cpu = 20, .yield_after = 1 },
+            { .id = "H", .arrival = 0, .cpu = 4 },
+        },
+    },
+    {
+        .name = "gaming-new",
+        .levels = 3, .slice = { 2, 4, 8 }, .allot = { 4, 8 },
+        .boost = 0, .accounting = ACCT_ALLOTMENT,
+        .njobs = 2,
+        .jobs = {
+            { .id = "G", .arrival = 0, .cpu = 20, .yield_after = 1 },
+            { .id = "H", .arrival = 0, .cpu = 4 },
+        },
+    },
+    {
+        .name = "boost-off",
+        .levels = 3, .slice = { 2, 4, 8 }, .allot = { 4, 8 },
+        .boost = 0, .accounting = ACCT_ALLOTMENT,
+        .njobs = 4,
+        .jobs = {
+            { .id = "L", .arrival = 0, .cpu = 8 },
+            { .id = "s1", .arrival = 4, .cpu = 4 },
+            { .id = "s2", .arrival = 8, .cpu = 4 },
+            { .id = "s3", .arrival = 12, .cpu = 4 },
+        },
+    },
+    {
+        .name = "boost-on",
+        .levels = 3, .slice = { 2, 4, 8 }, .allot = { 4, 8 },
+        .boost = 8, .accounting = ACCT_ALLOTMENT,
+        .njobs = 4,
+        .jobs = {
+            { .id = "L", .arrival = 0, .cpu = 8 },
+            { .id = "s1", .arrival = 4, .cpu = 4 },
+            { .id = "s2", .arrival = 8, .cpu = 4 },
+            { .id = "s3", .arrival = 12, .cpu = 4 },
+        },
+    },
+};
 
 static void usage(void)
 {
@@ -550,41 +443,18 @@ static int run_model(struct model *m)
 
 int main(int argc, char **argv)
 {
-    struct model model;
-    char body[512];
-    char *expanded[MAX_ARGS];
-    int expanded_count = 0;
-    int added;
-    const char *source;
-
     if (argc != 3 || strcmp(argv[1], "--case") != 0) {
         usage();
         return 1;
     }
 
-    source = case_body(argv[2]);
-    if (source == NULL) {
-        fprintf(stderr, "mlfq: no case named %s\n", argv[2]);
-        return 1;
+    for (size_t i = 0; i < sizeof cases / sizeof cases[0]; i++) {
+        if (strcmp(cases[i].name, argv[2]) == 0) {
+            struct model model = cases[i];
+            return run_model(&model) == 0 ? 0 : 1;
+        }
     }
 
-    memset(&model, 0, sizeof model);
-    snprintf(model.name, sizeof model.name, "%s", argv[2]);
-    snprintf(body, sizeof body, "%s", source);
-
-    expanded[expanded_count++] = argv[0];
-    added = split_words(body, expanded + expanded_count,
-                        MAX_ARGS - expanded_count);
-    if (added < 0) {
-        fprintf(stderr, "mlfq: the case has too many arguments\n");
-        return 1;
-    }
-    expanded_count += added;
-
-    if (parse(&model, expanded_count, expanded) != 0) {
-        fprintf(stderr, "mlfq: the case is not valid\n");
-        return 1;
-    }
-
-    return run_model(&model) == 0 ? 0 : 1;
+    fprintf(stderr, "mlfq: no case named %s\n", argv[2]);
+    return 1;
 }

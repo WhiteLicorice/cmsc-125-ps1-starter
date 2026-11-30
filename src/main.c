@@ -6,7 +6,8 @@
  *
  *   0    every worker finished and was reaped
  *   65   the command line or the workload file was refused
- *   70   a worker failed, a system call did, or the worker image could not start
+ *   70   a worker failed, a system call did, the worker image could not start,
+ *        or the report could not be written
  *   130  SIGINT ended the run
  */
 #include "ps1.h"

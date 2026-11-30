@@ -121,11 +121,12 @@ loop iterations: 57752993
 
 The first line reports the deliveries the loop saw. The sample run reads 20. A
 second delivery can arrive before the loop reads the tick counter, so the
-delivery count can pass 20. The test accepts any count from 20 up. The second
-line reports the loop iterations. That number changes with the machine. Any
-positive integer passes the check. A passing run shows loop work and twenty or
-more timer deliveries. The iteration count is a single total for the whole run,
-so it records no progress between two ticks.
+delivery count can pass 20. The test accepts any count from 20 up.
+
+The second line reports the loop iterations. That number changes with the
+machine. Any positive integer passes the check. A passing run shows loop work
+and twenty or more timer deliveries. The iteration count is a single total for
+the whole run, so it records no progress between two ticks.
 
 ## Where to Build and Run
 

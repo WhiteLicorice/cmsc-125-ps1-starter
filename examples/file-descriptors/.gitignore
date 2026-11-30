@@ -12,3 +12,4 @@ signal_kill
 # expected/fd_table.txt.
 /fd_table.txt
 /redirect.out
+/example.out

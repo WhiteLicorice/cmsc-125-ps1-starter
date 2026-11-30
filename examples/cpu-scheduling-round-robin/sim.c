@@ -70,11 +70,11 @@ static const struct job switch_jobs[] = {
 };
 
 static const struct scenario scenarios[] = {
-    { "equal-q1",    1, 0, 3, equal_jobs },
-    { "equal-q5",    5, 0, 3, equal_jobs },
-    { "mixed-q5",    5, 0, 3, mixed_jobs },
-    { "arrivals-q20", 20, 0, 4, arrival_jobs },
-    { "io-alone",   10, 0, 1, io_alone_jobs },
+    { "equal-q1",    1, 3, equal_jobs },
+    { "equal-q5",    5, 3, equal_jobs },
+    { "mixed-q5",    5, 3, mixed_jobs },
+    { "arrivals-q20", 20, 4, arrival_jobs },
+    { "io-alone",   10, 1, io_alone_jobs },
 };
 
 #define NCASES (int)(sizeof scenarios / sizeof scenarios[0])
@@ -83,7 +83,7 @@ static void print_switch_cost(void)
 {
     static const int quanta[] = { 1, 5, 10, 20 };
     const int c = 1;
-    struct scenario sc = { "switch-cost", 0, c, 6, switch_jobs };
+    struct scenario sc = { "switch-cost", 0, 6, switch_jobs };
     int cpu = sim_total_cpu(&sc);
     int i;
 

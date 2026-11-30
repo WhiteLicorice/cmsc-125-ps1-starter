@@ -26,7 +26,6 @@ struct job {
 struct scenario {
     const char *name;
     int quantum;
-    int switch_cost;
     int njobs;
     const struct job *jobs;
 };
