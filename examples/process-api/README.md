@@ -21,7 +21,8 @@ per program, one line for the leftover-process check, and a count of the
 programs. It exits 0 only when every check passes. The build stays clean under
 `-Werror`.
 
-Run `make clean` to remove the programs and the temporary comparison files.
+`make check` removes its temporary comparison files. Run `make clean` to remove
+the programs and `out.txt`.
 
 The buffering check needs `script` from util-linux. It runs that program once
 on a terminal and twice with the output redirected.

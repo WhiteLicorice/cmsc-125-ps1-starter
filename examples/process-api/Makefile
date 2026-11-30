@@ -101,5 +101,6 @@ check: all
 	if [ "$$leftover" = 0 ]; then printf 'PASS %s\n' "no leftover process"; \
 	else printf 'FAIL %s: %s still running\n' "no leftover process" "$$leftover"; bad=1; fi; \
 	\
+	rm -f raw.txt got.txt exp.txt unsorted.txt shell.in script.out; \
 	printf '\n6 examples: %s passed, %s failed\n' "$$pass" "$$fail"; \
 	test "$$fail" -eq 0 && test "$$bad" -eq 0

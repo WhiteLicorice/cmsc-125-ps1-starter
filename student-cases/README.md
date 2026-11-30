@@ -9,7 +9,7 @@ A case you write earns marks.
 
 ## One Case, Three Files
 
-A case is a `.work` file with two neighbours.
+A case is a `.work` file with two neighbors.
 
 - `name.work` holds the workload, one worker on a line.
 - `name.args` holds the command line, such as `--policy rr --quantum 4`.

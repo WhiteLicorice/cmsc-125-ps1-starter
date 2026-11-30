@@ -1,11 +1,11 @@
 /*
  * raw_syscall.c
  *
- * A library call and a raw system call reach the same kernel service.
+ * Two C library wrappers reach the same kernel service.
  *
- * The C library hides a trap inside write(2). The syscall(2) entry point
- * sends the trap itself, with the kernel's number for the service. This
- * program prints the same message both ways.
+ * write(2) names the service for you. syscall(2) takes the kernel's number for
+ * the service as its first argument. Both run the same trap. This program
+ * prints the same message both ways.
  *
  * syscall(2) is a Linux interface, not a POSIX one. _DEFAULT_SOURCE exposes
  * it under this build.

@@ -2,8 +2,8 @@
  * trace.c: the given trace writer. Do not edit.
  *
  * One file per worker, named <name>.trace, inside the trace directory. Each
- * line holds one event: its name, the tick of the work clock, the ticks that
- * worker has completed, and the CLOCK_MONOTONIC seconds of the call. The
+ * line holds one event. Its fields are the event name, the work clock tick,
+ * the worker's completed ticks, and the CLOCK_MONOTONIC seconds. The
  * controller writes the file's header when it admits the worker.
  *
  *   # ps1 trace: worker A arrival 0 burst 10 time 686.880307

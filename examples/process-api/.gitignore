@@ -1,0 +1,17 @@
+# Build outputs. The documented make targets write these in this directory.
+fork_basic
+fork_wait
+fork_copy
+fork_exec
+shell_loop
+buffering
+
+# Files the examples write at run time. The leading slash keeps these rules at
+# the top level of this folder, so they never match a tracked file in a subfolder.
+/raw.txt
+/got.txt
+/exp.txt
+/out.txt
+/unsorted.txt
+/shell.in
+/script.out

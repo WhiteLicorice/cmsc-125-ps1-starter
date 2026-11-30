@@ -1,8 +1,7 @@
 # Build and check the "Direct Execution, Traps, and Preemption" examples.
 #
-# This file is a user-level illustration of kernel mechanisms. The programs
-# show a trap, its cost, and a timer, at user level. They do not implement
-# the kernel.
+# These programs are user-level illustrations of kernel mechanisms. They show
+# a trap, its cost, and a timer. They do not implement the kernel.
 
 CC       ?= cc
 CFLAGS   := -std=c11 -Wall -Wextra -Werror -D_POSIX_C_SOURCE=200809L
@@ -33,6 +32,7 @@ check: all
 	deliveries=$$(printf '%s\n' "$$first" | sed -n 's/^timer fired \([0-9][0-9]*\) times$$/\1/p'); \
 	iters=$$(printf '%s\n' "$$out" | sed -n 's/^loop iterations: //p'); \
 	[ $$rc -eq 0 ] && [ -n "$$deliveries" ] && [ "$$deliveries" -ge 20 ] && [ -n "$$iters" ] && [ "$$iters" -gt 0 ] && report ok timer_interrupt || report bad timer_interrupt; \
+	rm -f raw.out raw.exp; \
 	echo "$$count examples, $$((count - fail)) passed, $$fail failed"; \
 	[ $$fail -eq 0 ]
 

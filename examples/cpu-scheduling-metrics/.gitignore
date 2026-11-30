@@ -1,0 +1,6 @@
+# Build outputs. The documented make targets write these in this directory.
+schedsim
+
+# Files the examples write at run time. The leading slash keeps these rules at
+# the top level of this folder, so they never match a tracked file in a subfolder.
+/case.out

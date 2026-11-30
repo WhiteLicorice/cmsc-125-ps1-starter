@@ -138,10 +138,10 @@ double ps1_now(void);
 /* ------------------------------------------------------------------ */
 
 /*
- * Loads the workload at path. On PS1_OK the caller may use *out: names are
- * unique, arrivals do not fall, and the arrival of every worker at or after
- * the second is no greater than the total burst of the workers before it.
- * On any other status, writes the stated message to *diag.
+ * Loads the workload at path. On PS1_OK the caller may use *out. Names are
+ * unique and arrivals do not fall. Each arrival from the second worker on is no
+ * greater than the total burst of the workers before it. On any other status,
+ * writes the stated message to *diag.
  */
 ps1_status ps1_workload_load(const char *path, ps1_workload *out, ps1_diag *diag);
 
@@ -173,14 +173,17 @@ ps1_trace *ps1_trace_open(const char *dir, const ps1_workload *wl, ps1_diag *dia
 ps1_status ps1_trace_arrival(ps1_trace *t, size_t index, double seconds);
 
 /*
- * Appends one event to the trace of worker `index`: the event, the tick of
- * the work clock, the ticks that worker has completed, and the CLOCK_MONOTONIC
- * seconds of the call.
+ * Appends one event to the trace of worker `index`. The line holds the event,
+ * the tick of the work clock, the ticks that worker has completed, and the
+ * CLOCK_MONOTONIC seconds of the call.
  */
 ps1_status ps1_trace_event(ps1_trace *t, size_t index, ps1_event event,
                            long tick, long done, double seconds);
 
-/* Flushes and closes every trace file. Accepts NULL. */
+/*
+ * Closes every trace file. Accepts NULL. Each event is already written, because
+ * the writer holds no buffer.
+ */
 void ps1_trace_close(ps1_trace *t);
 
 /* ------------------------------------------------------------------ */
@@ -216,11 +219,11 @@ void ps1_worker_main(const ps1_workload *wl, size_t index);
 /* ------------------------------------------------------------------ */
 
 /*
- * Forks the workers, decides who runs, stops them with SIGTSTP, releases them
- * with one byte on the control pipe, writes the traces, reaps every child on
- * every exit path, and fills *run. On a fault it writes the stated message to
- * *diag. On SIGINT it sets run->interrupted and returns PS1_ERR_INTERRUPTED
- * after the partial report is valid.
+ * Forks the workers and decides who runs. It stops a worker with SIGTSTP and
+ * releases it with one byte on the control pipe. It writes the traces, reaps
+ * every child on every exit path, and fills *run. On a fault it writes the
+ * stated message to *diag. On SIGINT it sets run->interrupted and returns
+ * PS1_ERR_INTERRUPTED after the partial report is valid.
  */
 ps1_status ps1_controller_run(const ps1_workload *wl, const ps1_options *opts,
                               ps1_run *run, ps1_diag *diag);

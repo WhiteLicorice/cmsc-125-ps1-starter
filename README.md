@@ -89,6 +89,9 @@ Collaboration.
 ## The First Run
 
 A fresh clone builds without warnings. It passes 8 of the 59 cases and exits 1.
+The 8 passing cases test nothing you wrote. They check command-line refusals.
+`src/main.c` is complete, so it refuses a bad option before your code runs.
+
 The same run reports no passing invariant check. The failed-fork check gives the
 cause: `workload.c` isn't implemented, so the run fails at exit 65 before any
 fork attempt.
@@ -101,8 +104,6 @@ the path never reaps it. A check reports a skip instead in two
 cases. With no fork load line it skips, whatever the exit code, because nothing
 could interpose a `fork`. With a load line and exit 0 it skips too, since it
 can't test failure handling.
-The 8 passing cases test nothing you wrote. They check command-line refusals.
-`src/main.c` is complete, so it refuses a bad option before your code runs.
 
 The other 51 cases need `src/workload.c`, `src/controller.c`, `src/worker.c`,
 and `src/report.c`. The workflow in the Actions tab is red for the same reason.

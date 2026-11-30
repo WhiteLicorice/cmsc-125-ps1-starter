@@ -40,7 +40,7 @@ cc -std=c11 -Wall -Wextra -Werror -D_POSIX_C_SOURCE=200809L
 
 | File | Command | Expected result |
 |:--|:--|:--|
-| `raw_syscall.c` | `./raw_syscall` | Four exact lines. The library call and the raw system call each return 25 bytes. |
+| `raw_syscall.c` | `./raw_syscall` | Four exact lines. The `write(2)` wrapper and the generic `syscall(2)` wrapper each return 25 bytes. |
 | `trap_cost.c` | `./trap_cost` | Two numbers. The trap costs more per call than the plain call. |
 | `timer_interrupt.c` | `./timer_interrupt` | A delivery count of 20 or more, then the loop count. |
 

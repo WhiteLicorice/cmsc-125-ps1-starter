@@ -3,8 +3,8 @@
  *
  * A child that exits without being waited for stays in the process table as a
  * zombie. This example reads its state from /proc, waits for it, and then
- * reads /proc again. The state field of /proc/<pid>/stat is the third field,
- * so the code reads up to the closing parenthesis of the command name and
+ * reads /proc again. The state field of /proc/<pid>/stat is the third field.
+ * The code reads up to the closing parenthesis of the command name. It then
  * takes the character after the next space.
  */
 #define _POSIX_C_SOURCE 200809L

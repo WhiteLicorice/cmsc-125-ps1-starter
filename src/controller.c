@@ -1,10 +1,10 @@
 /*
  * controller.c: yours. The scheduler.
  *
- * The controller forks the workers, decides who runs from the work clock,
- * asks a worker to stop with SIGTSTP, releases it with one byte on its control
- * pipe, writes the traces, and reaps every child on every exit path. See "The
- * Controller" and "The Run Contract" in the manual.
+ * The controller forks the workers and decides who runs from the work clock.
+ * It asks a worker to stop with SIGTSTP and releases it with one byte on its
+ * control pipe. It writes the traces and reaps every child on every exit path.
+ * See "The Controller" and "The Run Contract" in the manual.
  */
 #include "ps1.h"
 

@@ -16,9 +16,9 @@ An .expect file holds one directive on each line:
     path <relative>      pass this workload path in place of the case file
 
 The runner does not compare the run against one fixed schedule. A worker keeps
-computing until its stop lands, so a slice runs a few ticks past the quantum and
-the ticks shift from run to run. The runner instead replays each run from its
-traces and checks the decisions:
+computing until its stop lands. A slice then runs a few ticks past the quantum,
+and the ticks shift from run to run. The runner instead replays each run from
+its traces and checks the decisions:
 
   * Every dispatch follows the policy's choice. The choice uses queue order,
     arrivals, and each worker's remaining work after any overrun.
@@ -38,8 +38,8 @@ traces and checks the decisions:
   * Each measured rate exceeds the window's floor. A rate above its ceiling
     reports host load. That result keeps the case valid.
 
-The `.expect` schedule is the paper schedule for zero overrun. A run that
-differs from it is reported as information, never as a failure, because the
+The `.expect` schedule is the paper schedule for zero overrun. The runner
+reports a run that differs from it as information, never as a failure. The
 overrun shifts the later ticks and can shorten a worker's last slice.
 
 Exit code: 0 when every case passes, 1 otherwise.
@@ -59,9 +59,9 @@ from pathlib import Path
 # A measured tick costs between these two bounds in milliseconds. One tick is
 # PS1_TICK_ITERATIONS dependent multiplies. No machine runs 200,000 dependent
 # multiplies in under a microsecond, and a machine that takes a hundred
-# milliseconds for them is doing something else. The window is wide on purpose:
-# the machine, the compiler, and the load all move the real cost, and gcc and
-# clang differ by a factor of three on the same machine.
+# milliseconds for them is doing something else. The window is wide on purpose.
+# The machine, the compiler, and the load all move the real cost. On one machine,
+# gcc and clang differ by a factor of three.
 MS_PER_TICK_MIN = 0.001
 MS_PER_TICK_MAX = 100.0
 
@@ -249,9 +249,9 @@ def policy_engine(workers, policy, quantum):
     Runs the contract's policies on the tick clock, with no overrun.
 
     Returns (dispatch pairs, finish ticks). The model follows the manual's
-    definitions. Readers can check each implementation against this model. A job whose
-    quantum ends joins the tail behind any job that arrived at that same tick,
-    which is the ordering the manual states and the controller follows.
+    definitions. Readers can check each implementation against this model. A job
+    whose quantum ends joins the tail behind any job that arrived at that same
+    tick. The manual states this order, and the controller follows it.
     """
     count = len(workers)
     done = [0] * count
@@ -332,7 +332,8 @@ def parse_trace(path):
     """Reads one trace file into a Trace, or raises CaseError on a bad line."""
     header = None
     events = []
-    for line in path.read_text(encoding="utf-8").splitlines():
+    # A byte that is not UTF-8 is replaced, so its line is refused below.
+    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
         text = line.strip()
         if not text:
             continue
@@ -408,10 +409,10 @@ def replay(workers, policy, quantum, traces, problems):
     """
     Replays a finished run from its traces and checks the policy decisions.
 
-    Returns the derived metrics, or None when the traces cannot be replayed.
-    Each recorded decision is checked against the policy, using the state the
-    replay holds at that decision: the admitted set, the queue order, and each
-    worker's remaining work after any overrun.
+    Returns the derived metrics. Each problem the replay finds goes into
+    problems. The replay checks each recorded decision against the policy. It
+    uses the state it holds at that decision: the admitted set, the queue
+    order, and each worker's remaining work after any overrun.
     """
     by_name = {w.name: w for w in workers}
     order_index = {w.name: i for i, w in enumerate(workers)}
@@ -426,7 +427,7 @@ def replay(workers, policy, quantum, traces, problems):
         for position, event in enumerate(trace.events):
             events.append((event["clock"], EVENT_RANK[event["kind"]],
                            order_index[worker.name], position, worker.name, event))
-    # The work clock never moves backwards and no two events of one worker
+    # The work clock never moves backward and no two events of one worker
     # repeat a position, so this ordering is the run's own order.
     events.sort(key=lambda item: (item[0], item[1], item[2], item[3]))
 
@@ -456,14 +457,14 @@ def replay(workers, policy, quantum, traces, problems):
     def missed_arrival(name, interval_end):
         """Reports an arrival the policy owed a preemption at.
 
-        The interval runs from the worker's dispatch, exclusive, to the event
-        that ends the slice, exclusive. The dispatch tick is out because a job
-        that arrived then was already in the queue. `interval_end` is out
-        because an arrival at a preempt tick is the arrival that caused it, and
-        an arrival after a preempt sits inside the stop's overrun, which the
-        controller cannot act on. The remaining work is read from the dispatch's
-        done count, so it is the work the worker held at the arrival, whatever
-        the later events recorded.
+        The interval runs from the worker's dispatch to the event that ends the
+        slice, and it excludes both ends. The dispatch tick is out because a job
+        that arrived then was already in the queue. `interval_end` is out for
+        two reasons. An arrival at a preempt tick is the arrival that caused the
+        preempt. An arrival after a preempt sits inside the stop's overrun,
+        which the controller cannot act on. The check reads the remaining work
+        from the dispatch's done count. That is the work the worker held at the
+        arrival, whatever the later events recorded.
         """
         for other in workers:
             if not (dispatch_clock[name] < other.arrival < interval_end):
@@ -489,12 +490,13 @@ def replay(workers, policy, quantum, traces, problems):
             if running is not None:
                 problems.append(
                     f"worker {name} is dispatched at tick {event_clock} while "
-                    f"worker {running} is still running; one CPU runs one worker")
+                    f"worker {running} is still running. One CPU runs one "
+                    "worker.")
             if event["done"] != done[name]:
                 problems.append(
                     f"worker {name}: the dispatch at tick {event_clock} says "
-                    f"{event['done']} done, but the worker last held {done[name]}; "
-                    "a stopped worker cannot run")
+                    f"{event['done']} done, but the worker last held {done[name]}. "
+                    "A stopped worker cannot run.")
             if policy == "stcf":
                 ready = [w.name for w in workers
                          if admitted[w.name] and not finished[w.name]]
@@ -611,8 +613,8 @@ def replay(workers, policy, quantum, traces, problems):
                     problems.append(
                         f"worker {name}: a completed slice of {length} ticks is "
                         f"longer than the quantum {quantum}, and no preemption at "
-                        "the quantum precedes it; a running worker advanced past "
-                        "its slice")
+                        "the quantum precedes it. A running worker advanced past "
+                        "its slice.")
                 if policy == "stcf" and last_kind.get(name) != "preempt":
                     # A preempt already scanned the interval from the dispatch
                     # to the preempt tick. When no preempt came first, this
@@ -681,8 +683,9 @@ def wait_until_running(trace_dir, process):
         if process.poll() is not None:
             return False
         for path in trace_dir.glob("*.trace"):
+            text = path.read_text(encoding="utf-8", errors="replace")
             if any(line and not line.startswith("#")
-                   for line in path.read_text(encoding="utf-8").splitlines()):
+                   for line in text.splitlines()):
                 return True
         time.sleep(0.005)
     return False
@@ -985,20 +988,22 @@ def check_rate(label, per_tick, problems):
     if per_tick < MS_PER_TICK_MIN:
         problems.append(
             f"{label} costs {per_tick:.3f} ms per tick, below the "
-            f"{MS_PER_TICK_MIN} ms floor; the controller is not measuring, or "
-            "it reads the dispatch time after the release byte, or the tick's "
-            "work was optimized away")
+            f"{MS_PER_TICK_MIN} ms floor. Check three causes:\n"
+            "- the controller does not measure the time\n"
+            "- the controller reads the dispatch time after the release byte\n"
+            "- the compiler removed the work of the tick")
     elif per_tick > MS_PER_TICK_MAX:
         print(f"       [info] {label} costs {per_tick:.3f} ms per tick, over the "
-              f"{MS_PER_TICK_MAX} ms ceiling; the host was busy, so run the case "
-              "again")
+              f"{MS_PER_TICK_MAX} ms ceiling. The host was busy, so run the case "
+              "again.")
 
 
 def check_slice_rate(metrics, traces, problems):
     """Checks every measured rate against the window.
 
     The window applies to each slice, to each worker's turnaround, and to the
-    run's average, so each one is measured per tick and handed to check_rate.
+    run's average. The function measures each one per tick and passes it to
+    check_rate.
     """
     for name, trace in traces.items():
         events = trace.events
@@ -1233,10 +1238,10 @@ def run_case(work_path, repo_root):
             if traces:
                 metrics = replay(workers, policy, quantum, traces, problems)
                 report = parse_report(stdout, problems)
-                if metrics and report:
+                if report:
                     check_report(report, workers, metrics, policy, quantum, problems)
                     check_measured(report, workers, metrics, traces, problems)
-                check_slice_rate(metrics or {}, traces, problems)
+                check_slice_rate(metrics, traces, problems)
                 if spec["schedule"] is not None:
                     print("       [info] the run's decisions: "
                           + " ".join(f"{n}:{k}" for n, k in metrics["run_sequence"]))

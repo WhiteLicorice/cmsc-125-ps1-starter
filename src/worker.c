@@ -30,8 +30,8 @@ void ps1_worker_main(const ps1_workload *wl, size_t index)
        worker.
        See "Stopping and Continuing" in the manual. */
 
-    /* TODO: At each tick boundary, if the stop flag is set, clear the flag,
-       write the stop byte PS1_STOP_BYTE, and wait for the next release byte.
+    /* TODO: At each tick boundary, check the stop flag. When it is set, clear
+       it. Then write PS1_STOP_BYTE. Then wait for the next release byte.
        Clear the flag before the stop byte, or a stale flag stops the worker
        again after the release. The tick that was running when the request
        arrived is already reported.

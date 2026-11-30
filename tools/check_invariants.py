@@ -13,8 +13,8 @@ own:
    second `fork`. A refusal marker proves that a `fork` call reached the shim. A
    load marker alone does not, because the shim refuses only the second call.
    When no refusal marker appears, the exit code decides. A run with no load
-   marker reports a skip, whatever its exit code, because nothing could
-   interpose the call and a loader may abort the run itself. A run with a load
+   marker reports a skip, whatever its exit code. Nothing could interpose the
+   call, and a loader may abort the run itself. A run with a load
    marker at exit 0 reports a skip, because it cannot test failure handling. A
    load marker with a nonzero exit reports a failure that names the exit code
    and the first line of standard error. A shim that fails to compile reports a
@@ -22,11 +22,11 @@ own:
    so a controller that ends the forked child without reaping it fails here.
 3. The controller signals only its own children. An unrelated process is
    still alive after a run.
-4. Each run of one workload follows the policy. Two runs do not have to make
-   the same decisions, because the overrun can use up a worker's remaining
-   burst or move a later decision, so the check replays each run from its own
-   traces and confirms the decisions that run made. The replay is the
-   published runner's, so the check and the corpus agree.
+4. Each run of one workload follows the policy. Two runs can make different
+   decisions. The overrun can consume a worker's remaining burst or move a later
+   decision. The check therefore replays each run from its own traces. It
+   confirms the decisions that run made. The replay is the published runner's,
+   so the check and the corpus agree.
 5. A SIGINT run ends every worker and leaves none behind. The check sends the
    signal mid-run and then looks for a surviving process in the run's group.
 6. Every worker is reaped on the success, fault, and SIGINT paths. A second
@@ -49,6 +49,9 @@ from pathlib import Path
 
 TIMEOUT = 30
 PROCESS_NAME = "cmsc-125-ps1"
+# The student program can print any bytes. A byte that is not UTF-8 is replaced,
+# so the checks still report their failures.
+DECODE = {"encoding": "utf-8", "errors": "replace"}
 
 
 class Skip:
@@ -59,8 +62,8 @@ class Skip:
 
 
 def run(command, cwd, timeout=TIMEOUT):
-    result = subprocess.run(command, cwd=cwd, capture_output=True, text=True,
-                            timeout=timeout)
+    result = subprocess.run(command, cwd=cwd, capture_output=True,
+                            timeout=timeout, **DECODE)
     return result.stdout, result.stderr, result.returncode
 
 
@@ -102,7 +105,7 @@ def kill_leftovers(pgid):
 def trace_has_event(trace_dir):
     """True once any trace file holds an event, so the run is under way."""
     for path in trace_dir.glob("*.trace"):
-        for line in path.read_text(encoding="utf-8").splitlines():
+        for line in path.read_text(**DECODE).splitlines():
             if line.strip() and not line.lstrip().startswith("#"):
                 return True
     return False
@@ -115,8 +118,8 @@ def check_killed_worker(work):
         process = subprocess.Popen(
             ["./run", "--policy", "fifo", "--trace-dir", str(traces),
              "cases/cleanup/sigint_mid_run.work"],
-            cwd=work, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
-            start_new_session=True)
+            cwd=work, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            start_new_session=True, **DECODE)
 
         # A fixed delay cannot serve here. A faster compiler turns the same
         # workload into a shorter run. A check that kills nothing tests nothing.
@@ -160,7 +163,7 @@ def check_killed_worker(work):
         if survivors:
             problems.append(f"{len(survivors)} process(es) survived the fault")
             kill_leftovers(process.pid)
-        return "; ".join(problems)
+        return "\n       ".join(problems)
 
 
 def check_unrelated_process(work):
@@ -178,7 +181,7 @@ def check_unrelated_process(work):
             if code != 0:
                 return f"the run failed: exit {code}, stderr '{stderr.strip()}'"
             if bystander.poll() is not None:
-                return "the controller signalled a process it did not fork"
+                return "the controller signaled a process it did not fork"
             return ""
         finally:
             bystander.kill()
@@ -195,8 +198,8 @@ def check_interrupt_cleanup(work):
         process = subprocess.Popen(
             ["./run", "--policy", "fifo", "--trace-dir", str(traces),
              str(workload)],
-            cwd=work, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
-            start_new_session=True)
+            cwd=work, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            start_new_session=True, **DECODE)
 
         deadline = time.time() + 5.0
         while time.time() < deadline and process.poll() is None:
@@ -223,7 +226,7 @@ def check_interrupt_cleanup(work):
         if survivors:
             problems.append(f"{len(survivors)} process(es) survived the interrupt")
             kill_leftovers(process.pid)
-        return "; ".join(problems)
+        return "\n       ".join(problems)
 
 
 def load_checker(work):
@@ -239,10 +242,11 @@ def check_policy_validity(work):
     """Each run of one workload follows the policy.
 
     Two runs of one workload do not have to make the same decisions. The
-    overrun can use up a worker's remaining burst, move a later decision, or
-    shift a round-robin slice end, so comparing two runs with each other proves
+    overrun can consume a worker's remaining burst, move a later decision, or
+    shift a round-robin slice end. A comparison of two runs therefore proves
     nothing about a third. This check replays each run from its own traces with
-    the published runner and confirms the decisions that run's policy made.
+    the published runner. It confirms the decisions that the policy of that run
+    made.
     """
     with tempfile.TemporaryDirectory(prefix="ps1-policy-") as scratch:
         scratch = Path(scratch)
@@ -265,7 +269,8 @@ def check_policy_validity(work):
             if traces:
                 checker.replay(workers, policy, quantum, traces, problems)
             if problems:
-                return f"run {index} does not follow the policy: " + "; ".join(problems)
+                return (f"run {index} does not follow the policy:\n       "
+                        + "\n       ".join(problems))
     return ""
 
 
@@ -275,8 +280,8 @@ def check_policy_validity(work):
 # marker appears only when the shim refuses the second `fork`. A first `fork`
 # passes through unrefused, so a missing refusal marker does not show that no
 # call reached the shim. A missing load marker means no process loaded the
-# library. The exit code decides the two cases of a missing refusal: exit 0 is
-# a run that finished without a refusal observed, and a nonzero exit is a run
+# library. The exit code decides the two cases of a missing refusal. Exit 0
+# means a run that finished with no refusal observed. A nonzero exit means a run
 # that failed for its own reason.
 FORK_SHIM_SOURCE = """
 #define _GNU_SOURCE
@@ -310,10 +315,10 @@ FORK_SHIM_LOAD_MARKER = "ps1-fork-shim: loaded"
 
 # The reap shim counts every child the controller forks and every child it
 # reaps. The controller exits through the C library, so the destructor runs and
-# prints one summary line: the forks it made and the children it never reaped.
-# A worker that leaves by `_exit` skips the destructor. A worker that returns
-# from `main` prints a summary of its own, and the check reads the entry with
-# the most forks, which is the controller's.
+# prints one summary line. That line holds the forks it made and the children it
+# never reaped. A worker that leaves by `_exit` skips the destructor. A worker
+# that returns from `main` prints a summary of its own. The check therefore reads
+# the entry with the most forks, which is the controller's.
 REAP_SHIM_SOURCE = """
 #define _GNU_SOURCE
 #include <dlfcn.h>
@@ -480,7 +485,7 @@ def reap_run(work, environment, arguments):
     process = subprocess.Popen(
         ["./run", *arguments],
         cwd=work, env=environment, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-        text=True, start_new_session=True)
+        start_new_session=True, **DECODE)
     try:
         stdout, stderr = process.communicate(timeout=TIMEOUT)
     except subprocess.TimeoutExpired:
@@ -509,7 +514,7 @@ def check_reap_all(work):
         paths = (
             ("success", ["--policy", "fifo",
                          "--trace-dir", str(directory / "traces-success"),
-                         "cases/normal/fifo_three.work"], 0, 2),
+                         "cases/normal/fifo_three.work"], 0, 3),
             ("fault", ["--policy", "rr", "--quantum", "2",
                        "--trace-dir", str(directory / "traces-fault"),
                        "cases/fault/crash_mid_burst.work"], 70, 2),
@@ -535,7 +540,7 @@ def check_reap_all(work):
             ["./run", "--policy", "rr", "--quantum", "25",
              "--trace-dir", str(traces), "cases/cleanup/sigint_mid_run.work"],
             cwd=work, env=environment, stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE, text=True, start_new_session=True)
+            stderr=subprocess.PIPE, start_new_session=True, **DECODE)
         deadline = time.time() + 5.0
         while time.time() < deadline and process.poll() is None:
             if trace_has_event(traces):
@@ -544,7 +549,7 @@ def check_reap_all(work):
         time.sleep(0.02)
         if process.poll() is not None:
             _, stderr = process.communicate()
-            problem = reap_problem(stderr, 2)
+            problem = reap_problem(stderr, 4)
             if isinstance(problem, Skip):
                 return problem
             problems.append("the interrupt path ended before the signal")
@@ -562,13 +567,13 @@ def check_reap_all(work):
                     problems.append(f"the interrupt path exited "
                                     f"{process.returncode}, expected 130")
                 else:
-                    problem = reap_problem(stderr, 2)
+                    problem = reap_problem(stderr, 4)
                     if isinstance(problem, Skip):
                         return problem
                     if problem:
                         problems.append(f"the interrupt path: {problem}")
         kill_leftovers(process.pid)
-        return "; ".join(problems)
+        return "\n       ".join(problems)
     finally:
         shutil.rmtree(directory, ignore_errors=True)
 
@@ -613,8 +618,8 @@ def check_fork_failure(work):
             ["./run", "--policy", "fifo", "--trace-dir", str(traces),
              "cases/normal/fifo_three.work"],
             cwd=work, env=preload_environment(fork_library, reap_library),
-            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
-            start_new_session=True)
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            start_new_session=True, **DECODE)
         try:
             stdout, stderr = process.communicate(timeout=TIMEOUT)
         except subprocess.TimeoutExpired:
@@ -684,7 +689,7 @@ def fork_refused_outcome(returncode, stdout, stderr, pgid):
     if survivors:
         problems.append(f"{len(survivors)} process(es) survived the fault")
         kill_leftovers(pgid)
-    return "; ".join(problems)
+    return "\n       ".join(problems)
 
 
 CHECKS = [
