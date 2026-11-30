@@ -1040,13 +1040,15 @@ def check_slice_rate(metrics, traces, problems):
 
 
 def check_partial(report, workers, traces, problems, expected_result, policy,
-                  quantum):
+                  quantum, stderr):
     """Checks a partial report against its traces, without a schedule.
 
-    Each row carries a dispatch count and a preemption count. Both must match
-    the events in that worker's trace. A worker whose stop lands after its burst
-    is done finishes inside the overrun. That worker can hold one preemption and
-    one dispatch, so the row is compared with its trace and not with a rule.
+    Each row's counts, tick values, and times must match the events in that
+    worker's trace. The averages must match the rows that hold a value. A worker
+    whose stop lands after its burst is done finishes inside the overrun. That
+    worker can hold one preemption and one dispatch, so the row is compared with
+    its trace and not with a rule. The header ticks come from the standard error
+    text of an interrupted run or of a failed worker.
     """
     by_name = {w.name: w for w in workers}
     if report["workers"] != len(workers):
@@ -1085,9 +1087,6 @@ def check_partial(report, workers, traces, problems, expected_result, policy,
             problems.append(f"worker {row['name']}: arrival {row['arrival']} burst "
                             f"{row['burst']}, expected arrival {worker.arrival} "
                             f"burst {worker.burst}")
-        if row["response_ticks"] == "-" and row["dispatches"] != 0:
-            problems.append(f"worker {row['name']}: response_ticks is '-' but the "
-                            f"worker holds {row['dispatches']} dispatches")
         trace = traces.get(row["name"])
         if trace is not None:
             dispatches = sum(1 for event in trace.events
@@ -1102,12 +1101,70 @@ def check_partial(report, workers, traces, problems, expected_result, policy,
                 problems.append(f"worker {row['name']}: the report says "
                                 f"{row['preemptions']} preemptions, but its trace "
                                 f"holds {preemptions}")
-        if row["turnaround_ticks"] != "-":
-            if row["response_ticks"] != "-" and \
-                    int(row["turnaround_ticks"]) < int(row["response_ticks"]):
-                problems.append(f"worker {row['name']}: turnaround "
-                                f"{row['turnaround_ticks']} is below response "
-                                f"{row['response_ticks']}")
+            check_partial_values(row, worker, trace, problems)
+    for column in ("response_ticks", "turnaround_ticks", "response_ms",
+                   "turnaround_ms"):
+        want = mean([float(row[column]) for row in report["rows"]
+                     if row[column] != "-"])
+        check_value(f"the average {column}", report["average"][column], want,
+                    0.01 if column.endswith("ticks") else MS_TOLERANCE, problems)
+    check_partial_ticks(report["ticks"], traces, stderr, problems)
+
+
+def check_value(label, text, want, tolerance, problems):
+    """Compares one report value with its trace value. None means a dash."""
+    if want is None:
+        if text != "-":
+            problems.append(f"{label} is {text}, but the trace gives no value, "
+                            "so the report prints '-'")
+    elif text == "-" or abs(float(text) - want) > tolerance:
+        problems.append(f"{label} is '{text}', but the trace gives {want:.6f}")
+
+
+def check_partial_values(row, worker, trace, problems):
+    """Derives a row's response and turnaround from the worker's trace."""
+    if trace.events and trace.arrival_time is None:
+        problems.append(f"trace {worker.name}.trace: the arrival header is "
+                        "missing")
+        return
+    for column, kind in (("response", "dispatch"), ("turnaround", "complete")):
+        event = next((e for e in trace.events if e["kind"] == kind), None)
+        ticks = ms = None
+        if event is not None:
+            ticks = event["clock"] - worker.arrival
+            ms = (event["seconds"] - trace.arrival_time) * 1000.0
+        label = f"worker {worker.name}: {column}"
+        check_value(f"{label}_ticks", row[f"{column}_ticks"], ticks, 0, problems)
+        check_value(f"{label}_ms", row[f"{column}_ms"], ms, MS_TOLERANCE,
+                    problems)
+
+
+def check_partial_ticks(ticks, traces, stderr, problems):
+    """Checks the header ticks of a partial report.
+
+    An interrupt message states the work clock. After a worker failure, the
+    clock is the sum of finished ticks: the failed worker's count from its
+    message, and each other worker's count at its last event. Every run also
+    keeps the clock at or above the last tick a trace records.
+    """
+    interrupted = re.search(r"interrupted after (\d+) of \d+ ticks", stderr)
+    failed = re.search(r"worker '([^']+)' failed after (\d+) of", stderr)
+    want = None
+    if interrupted:
+        want = int(interrupted.group(1))
+    elif failed:
+        done = {name: trace.events[-1]["done"]
+                for name, trace in traces.items() if trace.events}
+        done[failed.group(1)] = int(failed.group(2))
+        want = sum(done.values())
+    if want is not None and ticks != want:
+        problems.append(f"the header says {ticks} ticks, but the run ended at "
+                        f"{want}")
+    last = max((e["clock"] for trace in traces.values() for e in trace.events),
+               default=0)
+    if ticks < last:
+        problems.append(f"the header says {ticks} ticks, but a trace records "
+                        f"tick {last}")
 
 
 def check_trace_shape(trace_dir, workers, problems):
@@ -1251,7 +1308,8 @@ def run_case(work_path, repo_root):
                 expected = "interrupted" if spec["exit"] == 130 else "faulted"
                 check_partial(report, workers,
                               load_partial_traces(trace_dir, workers), problems,
-                              expected, policy_of(args), quantum_of(args))
+                              expected, policy_of(args), quantum_of(args),
+                              stderr)
             check_trace_shape(trace_dir, workers, problems)
 
         if survivors is None:
