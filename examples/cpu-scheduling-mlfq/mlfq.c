@@ -1,7 +1,7 @@
 /*
  * mlfq.c
  *
- * A deterministic multi-level feedback queue scheduler.
+ * A deterministic multilevel feedback queue scheduler.
  *
  * The program prints one workload's schedule and its metrics. The model is
  * the one this folder's README states:

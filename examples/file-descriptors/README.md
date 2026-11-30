@@ -35,7 +35,7 @@ Delete the binaries and the files the examples write.
     make clean
 
 `make check` prints one line for each example, and then a count line. It exits
-0 when every example passes. It exits non-zero when an example fails or exceeds the time limit.
+0 when every example passes. It exits nonzero when an example fails or exceeds the time limit.
 
 ## How the Check Decides
 

@@ -99,7 +99,7 @@ TRACE_HEADER_RE = re.compile(
 
 POLICIES = ("fifo", "rr", "stcf")
 EVENT_KINDS = ("dispatch", "preempt", "stopped", "complete")
-# The order of events that share one work-clock value: the outgoing event of
+# The order of events that share one work clock value: the outgoing event of
 # the running worker, then its stopped record, then the next dispatch.
 EVENT_RANK = {"preempt": 0, "complete": 0, "stopped": 1, "dispatch": 2}
 
