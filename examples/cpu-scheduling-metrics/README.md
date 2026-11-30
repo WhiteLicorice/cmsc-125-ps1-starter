@@ -256,8 +256,8 @@ Build these inside Ubuntu. Run them there, on any of the three hosts:
 | macOS | The Ubuntu 24.04 Server virtual machine from b1 Part 4, run under UTM |
 | Linux | Your own kernel |
 
-`schedsim.c` uses the C standard library only. It also builds on native macOS
-and on native Linux. Build and run it on the Ubuntu system in the table above.
+`schedsim.c` uses the C standard library only. Build and run it on the Ubuntu
+system in the table above.
 
 ## Machine Used for These Runs
 

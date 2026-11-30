@@ -716,7 +716,7 @@ def main():
     for title, check in CHECKS:
         try:
             problem = check(work)
-        except (OSError, subprocess.SubprocessError) as error:
+        except Exception as error:  # one broken check must not hide the rest
             problem = f"the check could not run: {error}"
         if isinstance(problem, Skip):
             skipped += 1

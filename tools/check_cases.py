@@ -1301,6 +1301,10 @@ def main():
             name, problems = run_case(work_path, repo_root)
         except CaseError as error:
             name, problems = case_name(work_path, repo_root), [str(error)]
+        except Exception as error:  # one broken case must not hide the rest
+            name = case_name(work_path, repo_root)
+            problems = ["the case could not run: "
+                        f"{type(error).__name__}: {error}"]
         if problems:
             failures.append(name)
             print(f"[FAIL] {name}")

@@ -2,7 +2,7 @@
  * fork_wait: the parent waits for the child, so the order is fixed.
  *
  * The parent blocks in wait until the child exits. The child's line is
- * therefore always the first line, and wait returns the child's process id.
+ * therefore always the first line, and wait returns the child's process ID.
  */
 #include <stdio.h>
 #include <stdlib.h>

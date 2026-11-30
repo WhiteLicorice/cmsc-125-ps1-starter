@@ -133,18 +133,24 @@ def main():
               file=sys.stderr)
         return 2
 
-    problem = check_separate_run_survives()
-    if problem:
-        print(problem, file=sys.stderr)
-        return 1
-    print("[PASS] a process from a separate run survives the checker")
-
-    problem = check_two_runs_agree()
-    if problem:
-        print(problem, file=sys.stderr)
-        return 1
-    print("[PASS] two checker runs at once report the same result")
-    return 0
+    checks = [
+        ("a process from a separate run survives the checker",
+         check_separate_run_survives),
+        ("two checker runs at once report the same result",
+         check_two_runs_agree),
+    ]
+    status = 0
+    for title, check in checks:
+        try:
+            problem = check()
+        except Exception as error:  # one broken check must not hide the rest
+            problem = f"the check could not run: {error}"
+        if problem:
+            status = 1
+            print(f"[FAIL] {title}\n       {problem}")
+        else:
+            print(f"[PASS] {title}")
+    return status
 
 
 if __name__ == "__main__":
