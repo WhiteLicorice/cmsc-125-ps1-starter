@@ -11,18 +11,13 @@ on: [push]
 
 jobs:
   test:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
 
-      # The Ubuntu and macOS runners carry the compiler and make. This step
-      # installs them on Ubuntu only when the runner image lacks one of them.
-      - name: Install the build tools (Linux)
-        if: runner.os == 'Linux'
+      # The Ubuntu runner carries the compiler and make. This step installs them
+      # only when the runner image lacks one of them.
+      - name: Install the build tools
         run: |
           if ! command -v cc >/dev/null || ! command -v make >/dev/null; then
             sudo apt-get update && sudo apt-get install -y build-essential make

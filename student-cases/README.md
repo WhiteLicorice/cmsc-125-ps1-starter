@@ -27,7 +27,7 @@ An `.expect` file holds one directive on a line.
 |---|---|
 | `exit <code>` | the exit code the run must return |
 | `stderr <text>` | a substring stderr must hold, repeatable |
-| `schedule <w>@<tick>` | the dispatch order and the tick of each dispatch |
+| `schedule <w>@<tick>` | the paper schedule for zero overrun: each dispatch and its tick |
 | `interrupt SIGINT` | send `SIGINT` to the controller after a short delay |
 | `path <relative>` | pass this workload path instead of the case's `.work` file |
 | `partial` | accept a partial report, as `SIGINT` and a fault produce |

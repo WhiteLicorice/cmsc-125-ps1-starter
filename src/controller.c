@@ -73,7 +73,7 @@ ps1_status ps1_controller_run(const ps1_workload *wl, const ps1_options *opts,
        See "Its Loop" in the manual. */
 
     /* TODO: Admit an arrival at the new clock before you preempt the runner.
-       The arriving worker then stands ahead of the one the preemption picks.
+       The arriving worker then stands ahead of the worker that you preempt.
        See "Its Loop" in the manual. */
 
     /* TODO: Complete a worker when its done count reaches its burst.
@@ -135,6 +135,8 @@ ps1_status ps1_controller_run(const ps1_workload *wl, const ps1_options *opts,
        See "Every Exit Path" in the manual. */
 
     /* TODO: On SIGINT, stop dispatching.
+       A Ctrl-C in a terminal reaches the workers too.
+       Check the handler's flag before you report a fault.
        End every worker.
        Reap those workers.
        Leave a partial report.

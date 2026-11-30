@@ -5,7 +5,7 @@ This C17 project is the starter for the CMSC 125 Problem Set 1 controller. The
 controller forks worker processes and decides which one runs. It asks the
 running worker to stop with `SIGTSTP`. Each child starts the same program again
 in worker mode, with `execvp`, and reports its ticks on descriptor 1. The child
-waits at birth for a release byte on descriptor 0 and at each stop.
+waits for a release byte on descriptor 0 at birth and after each stop.
 
 In round robin, the controller requests preemption at the quantum if the worker
 has ticks left. The worker may report additional ticks before it honors the stop
@@ -14,8 +14,8 @@ request.
 This README gives the repository map, the commands, the starting state, and the
 three host routes.
 
-This project runs on Linux, on macOS, and on Windows through WSL2 Ubuntu. The
-controller uses POSIX calls only.
+This project runs and is graded on Linux. On Windows, use WSL2 Ubuntu. On
+macOS, use an Ubuntu virtual machine. The controller uses POSIX calls only.
 
 ## Pair
 
@@ -134,20 +134,15 @@ On another Linux distribution, install a C compiler, `make`, `git`, and Python
 
 ### macOS
 
-The Xcode command line tools carry the compiler and `make`.
+Work inside Ubuntu. Use the Ubuntu 24.04 Server virtual machine from Part 4 of
+the `b1` bootcamp, which runs under UTM. Run these commands inside that guest.
 
 ```bash
-xcode-select --install
+sudo apt update
+sudo apt install -y build-essential make git python3
 ```
 
-Check the Python 3 version. macOS ships Python 3 with the command line tools.
-
-```bash
-python3 --version
-```
-
-`check.sh` needs Python 3.9 or newer. If the version is older, install a newer
-Python with Homebrew as the manual's Setup section shows.
+Clone this repository and run every command inside the guest.
 
 ### Windows Through WSL2 Ubuntu
 
@@ -179,8 +174,7 @@ sudo apt install -y build-essential make git python3
 ```
 
 Work in the Ubuntu file system under your home directory. A checkout
-under `/mnt/c` works but it's slower, and file permissions there behave
-differently.
+under `/mnt/c` works but it's slower.
 
 ### Check
 

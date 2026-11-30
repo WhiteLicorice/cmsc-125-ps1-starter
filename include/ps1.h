@@ -139,9 +139,9 @@ double ps1_now(void);
 
 /*
  * Loads the workload at path. On PS1_OK the caller may use *out. Names are
- * unique and arrivals do not fall. Each arrival from the second worker on is no
- * greater than the total burst of the workers before it. On any other status,
- * writes the stated message to *diag.
+ * unique and arrivals do not fall. The first arrival is 0. Each arrival from
+ * the second worker on is no greater than the total burst of the workers before
+ * it. On any other status, writes the stated message to *diag.
  */
 ps1_status ps1_workload_load(const char *path, ps1_workload *out, ps1_diag *diag);
 
