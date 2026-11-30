@@ -164,6 +164,8 @@ PowerShell.
 wsl -d Ubuntu-24.04
 ```
 
+`sudo` runs the next command with administrator rights. The `-y` flag
+answers the confirmation prompts automatically.
 Install the tools inside the Ubuntu terminal.
 
 ```bash

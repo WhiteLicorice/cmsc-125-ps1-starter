@@ -29,7 +29,7 @@ ps1_status ps1_controller_run(const ps1_workload *wl, const ps1_options *opts,
 
     /* TODO: Create one progress pipe for each worker.
        cases/normal/fifo_single.work
-       See "Its Loop" in the manual. */
+       See "The Progress Pipe" in the manual. */
 
     /* TODO: Create one control pipe for each worker.
        The worker reads its release bytes from descriptor 0.
@@ -54,7 +54,7 @@ ps1_status ps1_controller_run(const ps1_workload *wl, const ps1_options *opts,
        reader raises SIGPIPE, which ends the controller by default. With
        SIGPIPE ignored, the write returns -1 with EPIPE, and you report
        "ps1: cannot continue worker '<name>'".
-       See "Stopping and Continuing" in the manual. */
+       See "Stopping and Continuing" and "The Signal Contract" in the manual. */
 
     /* TODO: Admit every worker whose arrival tick the clock has reached.
        Record its arrival time.

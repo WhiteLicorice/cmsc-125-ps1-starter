@@ -90,7 +90,7 @@ typedef struct {
     ps1_policy policy;
     long quantum;          /* ticks, 0 when the policy has no slice */
     const char *trace_dir; /* where the per-worker trace files are written */
-    const char *path;      /* the workload path, for diagnostics */
+    const char *path;      /* the workload path, passed to each worker */
 } ps1_options;
 
 /* A diagnostic message. main prints it to stderr and exits. */
@@ -120,8 +120,10 @@ typedef struct {
     ps1_outcome outcomes[PS1_MAX_WORKERS];
     long ticks;          /* the work clock at the end of the run */
     bool interrupted;    /* SIGINT ended the run */
-    bool faulted;        /* a worker failed before its burst was done */
-    size_t fault_worker; /* the worker that failed */
+    bool faulted;        /* set on each PS1_ERR_FAULT path, such as a failed
+                            worker, a failed fork, or a trace that did not
+                            open */
+    size_t fault_worker; /* the worker that failed, (size_t)-1 when none did */
 } ps1_run;
 
 /* ------------------------------------------------------------------ */
