@@ -3,9 +3,9 @@
  *
  * One pipe between a parent and a child. The parent writes and closes its
  * copy of the write end. The child closes its copy of the write end before it
- * reads, so the read returns zero once the payload runs out. The child prints
- * every line, and the parent prints after the child exits, so the order of
- * the output is fixed.
+ * reads, so the read returns zero once the payload runs out. The parent prints
+ * one line before the fork. The child then prints three lines. The parent
+ * prints its last two lines after the child exits, so the order is fixed.
  */
 #define _POSIX_C_SOURCE 200809L
 

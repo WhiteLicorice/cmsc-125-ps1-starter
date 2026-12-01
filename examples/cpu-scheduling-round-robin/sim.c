@@ -29,7 +29,7 @@ static const struct phase ph_40[] = { { PH_CPU, 40 } };
 static const struct phase ph_60[] = { { PH_CPU, 60 } };
 static const struct phase ph_120[] = { { PH_CPU, 120 } };
 
-/* Five rounds of ten ticks of CPU work, with ten ticks of I/O between. */
+/* Five rounds of ten ticks of CPU work, each followed by ten ticks of I/O. */
 static const struct phase ph_io10x5[] = {
     { PH_CPU, 10 }, { PH_IO, 10 }, { PH_CPU, 10 }, { PH_IO, 10 },
     { PH_CPU, 10 }, { PH_IO, 10 }, { PH_CPU, 10 }, { PH_IO, 10 },

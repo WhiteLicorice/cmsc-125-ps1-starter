@@ -1,9 +1,10 @@
 /*
  * redirect.c
  *
- * Point descriptor 1 at a file. The writes after dup2() go to the file, and
- * the write before it goes to the terminal. dup2() copies the reference to
- * the open file description, so the original descriptor can be closed.
+ * Point descriptor 1 at a file. The write between the two dup2() calls goes to
+ * the file. The write before the first dup2() call goes to the terminal. The
+ * call copies the reference to the open file description, so the original
+ * descriptor can be closed.
  */
 #define _POSIX_C_SOURCE 200809L
 

@@ -47,10 +47,10 @@ Each example sets its standard output to unbuffered. The order you see is the
 order the writes ran.
 
 Each example waits for every child it forks directly. In two examples the
-middle child forks a grandchild and exits without waiting. Its exit status goes
-to the adopter that takes the grandchild, not to the middle child. The top
-process waits only for the middle child. The grandchild prints nothing after the
-top process ends.
+middle child forks a grandchild and exits without waiting. The system gives the
+grandchild a new parent. That parent collects the grandchild's exit status. The
+top process waits only for the middle child. The grandchild prints nothing after
+the top process ends.
 
 The five examples that fork run a `wait` before they print their summary line.
 The summary line is therefore always the last line of output.
@@ -110,8 +110,9 @@ parent: reaped the child, exit status 0
 parent: child pid matched: yes
 ```
 
-The child replaces each newline with `|`, so the payload stays on one line. The
-child prints before the parent, which prints after `waitpid` returns.
+The child replaces each newline with `|`, so the payload stays on one line.
+Before the fork, the parent prints the first line. The child's three lines come
+next. After `waitpid` returns, the parent prints the last two.
 
 ### `pipe_eof.c`
 

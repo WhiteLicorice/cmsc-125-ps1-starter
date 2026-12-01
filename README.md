@@ -210,10 +210,11 @@ meets the floor.
 
 ## The Corpus
 
-The 59 cases under `cases/` are the cases the instructor grades with. Each
-`.work` file holds a workload. Each `.args` file holds the command line. Each
-`.expect` file holds the expected exit code, the expected diagnostic, and the
-paper schedule. It shows the dispatch order without an overrun.
+The 59 cases under `cases/` are the cases the instructor grades with. One
+`.work` file holds a workload. One `.args` file holds the command line.
+Each `.expect` file holds the expected exit code. A refusal or a fault also
+states its diagnostic. A finished run states its paper schedule, which shows
+the dispatch order without an overrun.
 
 The one case your group writes lives under `student-cases/`. That folder holds a
 short README and an example in the same three-file form. Run it with
