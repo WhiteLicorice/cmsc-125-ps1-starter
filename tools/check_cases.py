@@ -32,9 +32,10 @@ its traces and checks the decisions:
   * No worker gains a tick between its `stopped` event and next `dispatch`.
   * Each worker completes its burst exactly. The final clock equals the sum of
     the finished workers' bursts.
-  * The report's tick columns and averages match the replay exactly.
-  * Each measured time matches its trace within the stated tolerance. A
-    finished run reports a response and turnaround time for every worker.
+  * The report's tick columns and tick averages match the replay exactly.
+  * Each measured time, and each measured average, matches its trace within the
+    stated tolerance. A finished run reports a response and turnaround time for
+    every worker.
   * Each measured rate exceeds the window's floor. A rate above its ceiling
     reports host load. That result keeps the case valid.
 
@@ -960,21 +961,16 @@ def check_measured(report, workers, metrics, traces, problems):
                                 f"{row['turnaround_ms']}, but the trace gives "
                                 f"{got:.6f}")
 
-    for field, source in (("response_ms", "response_ms"),
-                          ("turnaround_ms", "turnaround_ms")):
+    for field, key in (("response_ms", "first_dispatch_sec"),
+                       ("turnaround_ms", "finish_sec")):
         values = []
         for row in report["rows"]:
-            if row[source] != "-":
-                values.append(float(row[source]))
-        want = mean(values)
-        text = report["average"][field]
-        if want is None:
-            continue
-        if text == "-":
-            problems.append(f"the average {field} is '-', expected {want:.6f}")
-        elif abs(float(text) - want) > MS_TOLERANCE:
-            problems.append(f"the average {field} is {text}, expected {want:.6f} "
-                            "from the rows")
+            trace = traces.get(row["name"])
+            want = record[key].get(row["name"])
+            if trace is not None and want is not None:
+                values.append((want - trace.arrival_time) * 1000.0)
+        check_value(f"the average {field}", report["average"][field],
+                    mean(values), MS_TOLERANCE, problems)
 
 
 def check_rate(label, per_tick, problems):
@@ -1044,11 +1040,12 @@ def check_partial(report, workers, traces, problems, expected_result, policy,
     """Checks a partial report against its traces, without a schedule.
 
     Each row's counts, tick values, and times must match the events in that
-    worker's trace. The averages must match the rows that hold a value. A worker
-    whose stop lands after its burst is done finishes inside the overrun. That
-    worker can hold one preemption and one dispatch, so the row is compared with
-    its trace and not with a rule. The header ticks come from the standard error
-    text of an interrupted run or of a failed worker.
+    worker's trace. The averages must match the mean of the trace values for
+    those rows. A worker whose stop lands after its burst is done finishes
+    inside the overrun. That worker can hold one preemption and one dispatch, so
+    the row is compared with its trace and not with a rule. The header ticks
+    come from the standard error text of an interrupted run or of a failed
+    worker.
     """
     by_name = {w.name: w for w in workers}
     if report["workers"] != len(workers):
@@ -1077,6 +1074,8 @@ def check_partial(report, workers, traces, problems, expected_result, policy,
     if report["ticks"] > sum(w.burst for w in workers):
         problems.append(f"the partial report ran {report['ticks']} ticks, more than "
                         f"the workload's {sum(w.burst for w in workers)}")
+    replay = {column: [] for column in ("response_ticks", "turnaround_ticks",
+                                        "response_ms", "turnaround_ms")}
     for row in report["rows"]:
         worker = by_name.get(row["name"])
         if worker is None:
@@ -1101,11 +1100,12 @@ def check_partial(report, workers, traces, problems, expected_result, policy,
                 problems.append(f"worker {row['name']}: the report says "
                                 f"{row['preemptions']} preemptions, but its trace "
                                 f"holds {preemptions}")
-            check_partial_values(row, worker, trace, problems)
-    for column in ("response_ticks", "turnaround_ticks", "response_ms",
-                   "turnaround_ms"):
-        want = mean([float(row[column]) for row in report["rows"]
-                     if row[column] != "-"])
+            values = check_partial_values(row, worker, trace, problems)
+            for column, value in values.items():
+                if value is not None:
+                    replay[column].append(value)
+    for column, values in replay.items():
+        want = mean(values)
         check_value(f"the average {column}", report["average"][column], want,
                     0.01 if column.endswith("ticks") else MS_TOLERANCE, problems)
     check_partial_ticks(report["ticks"], traces, stderr, problems)
@@ -1122,11 +1122,17 @@ def check_value(label, text, want, tolerance, problems):
 
 
 def check_partial_values(row, worker, trace, problems):
-    """Derives a row's response and turnaround from the worker's trace."""
+    """Derives a row's response and turnaround from the worker's trace.
+
+    Returns those values, keyed by report column, so the caller builds each
+    average from the same replay rather than from the printed rows.
+    """
+    values = {"response_ticks": None, "turnaround_ticks": None,
+              "response_ms": None, "turnaround_ms": None}
     if trace.events and trace.arrival_time is None:
         problems.append(f"trace {worker.name}.trace: the arrival header is "
                         "missing")
-        return
+        return values
     for column, kind in (("response", "dispatch"), ("turnaround", "complete")):
         event = next((e for e in trace.events if e["kind"] == kind), None)
         ticks = ms = None
@@ -1137,6 +1143,9 @@ def check_partial_values(row, worker, trace, problems):
         check_value(f"{label}_ticks", row[f"{column}_ticks"], ticks, 0, problems)
         check_value(f"{label}_ms", row[f"{column}_ms"], ms, MS_TOLERANCE,
                     problems)
+        values[f"{column}_ticks"] = ticks
+        values[f"{column}_ms"] = ms
+    return values
 
 
 def check_partial_ticks(ticks, traces, stderr, problems):
