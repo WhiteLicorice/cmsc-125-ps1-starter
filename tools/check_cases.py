@@ -193,7 +193,7 @@ def parse_expect(path):
         elif word == "stderr":
             spec["stderr"].append(rest)
         elif word == "schedule":
-            spec["schedule"] = rest.split()
+            spec["schedule"] = (spec["schedule"] or []) + rest.split()
         elif word == "interrupt":
             spec["interrupt"] = rest
         elif word == "partial":
@@ -1152,9 +1152,9 @@ def check_partial_ticks(ticks, traces, stderr, problems):
     """Checks the header ticks of a partial report.
 
     An interrupt message states the work clock. After a worker failure, the
-    clock is the sum of finished ticks: the failed worker's count from its
-    message, and each other worker's count at its last event. Every run also
-    keeps the clock at or above the last tick a trace records.
+    clock is the sum of finished ticks. That sum counts the failed worker's
+    count from its message, and each other worker's count at its last event.
+    Every run also keeps the clock at or above the last tick a trace records.
     """
     interrupted = re.search(r"interrupted after (\d+) of \d+ ticks", stderr)
     failed = re.search(r"worker '([^']+)' failed after (\d+) of", stderr)
