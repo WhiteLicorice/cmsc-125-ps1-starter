@@ -12,7 +12,7 @@
 # exits without reaping its grandchild.
 #
 # Every example sets stdout unbuffered, so the order you see is the order the
-# writes reached the pipe.
+# writes ran.
 
 CC       := cc
 CFLAGS   := -std=c11 -Wall -Wextra -Werror -D_POSIX_C_SOURCE=200809L

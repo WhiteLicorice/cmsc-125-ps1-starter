@@ -146,8 +146,20 @@ Clone this repository and run every command inside the guest.
 
 ### Windows Through WSL2 Ubuntu
 
-Use Windows 10 version 2004 or later, or Windows 11. Open PowerShell as an
-administrator, then install the Ubuntu 24.04 release.
+Check that you're running Windows 10 version 2004 or later, or Windows 11.
+Press the Windows key and R, type `winver`, and press Enter. On Windows 10, the
+**OS Build** number must be 19041 or higher.
+
+Check that **virtualization** is on. WSL 2 runs Linux inside a **virtual machine**,
+a computer that runs as a program, so the processor must allow it. Press Ctrl,
+Shift, and Esc to open Task Manager. If the window is small, select **More
+details**. Open **Performance**, then **CPU**. The **Virtualization** line must
+say **Enabled**. If it says **Disabled**, turn it on in your laptop's **BIOS**
+or **UEFI** settings, the setup screens your laptop can open before Windows
+starts. The setting often goes by **Intel VT-x**, **AMD-V**, or **SVM Mode**.
+Change that setting only.
+
+Open PowerShell as an administrator, then install the Ubuntu 24.04 release.
 
 ```powershell
 wsl --install -d Ubuntu-24.04
@@ -163,6 +175,14 @@ PowerShell.
 ```powershell
 wsl -d Ubuntu-24.04
 ```
+
+A shell that you start this way opens in the Windows folder. Run `cd ~` first.
+
+If `wsl` stops with the error code `0x80370102`, the virtual machine can't start.
+Check the **Virtualization** line again. If it says **Disabled**, turn it on. If
+it says **Enabled**, search the Start menu for **Turn Windows features on or
+off** and check that **Virtual Machine Platform** is ticked. Restart Windows,
+then run the command again.
 
 `sudo` runs the next command with administrator rights. The `-y` flag
 answers the confirmation prompts automatically.
@@ -205,10 +225,12 @@ worker may report more ticks before it honors the stop request. A stopped worker
 gains no tick before its next dispatch. Reported tick counts and averages must
 match the run's trace.
 
-The runner checks measured time against a stated window. Host conditions affect
-each tick, so no exact time applies. An overrun moves ticks between runs. The
-runner checks each run against its own trace. The manual states the window and
-explains the overrun.
+The runner checks each reported millisecond value against its own trace, within
+1 millisecond. It checks each millisecond average against the mean of those
+trace values, within 1 millisecond. The runner also checks every rate against a
+stated window. Host conditions change the cost of each tick, so the window is
+wide, and a rate above its ceiling only asks for a rerun. An overrun moves ticks
+between runs. The manual states the window and explains the overrun.
 
 `check.sh` runs three checks in order: the public cases, the six invariant
 checks, and the two parallel-run checks. The invariant checks cover signal

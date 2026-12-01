@@ -44,13 +44,13 @@ It compares the result with `expected/<name>.txt`. Every example is
 deterministic, so every comparison is exact. Each run stops after ten seconds.
 
 Each example sets its standard output to unbuffered. The order you see is the
-order the writes reached the pipe.
+order the writes ran.
 
 Each example waits for every child it forks directly. In two examples the
 middle child forks a grandchild and exits without waiting. Its exit status goes
 to the adopter that takes the grandchild, not to the middle child. The top
-process waits only for the middle child, and `make check` waits for the last
-writer of the output pipe to close.
+process waits only for the middle child. The grandchild prints nothing after the
+top process ends.
 
 The five examples that fork run a `wait` before they print their summary line.
 The summary line is therefore always the last line of output.
@@ -76,7 +76,7 @@ stdout restored
 The first three lines state the property that the rest depends on. If your
 shell starts the program with another descriptor open, both results that
 normally show 3 change. Descriptor 1 is still the lowest available descriptor
-after `close(1)`, so the last lines still print 1 and `stdout restored`.
+after `close(1)`. The last lines still print 1 and `stdout restored`.
 
 ### `redirect.c`
 

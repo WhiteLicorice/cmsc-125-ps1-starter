@@ -5,7 +5,7 @@
 #   make clean    delete the simulator
 #
 # check runs each case, compares its output byte for byte with
-# expected/<case>.txt, and repeats a failing case's diff. The comparison reads
+# expected/<case>.txt, and prints a failing case's diff. The comparison reads
 # the files with cmp, so a missing or extra trailing newline fails.
 
 CC      := cc

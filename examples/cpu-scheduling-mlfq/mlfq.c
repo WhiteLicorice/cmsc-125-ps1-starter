@@ -15,9 +15,10 @@
  *   - A job that stops running returns to the tail of its queue. It starts
  *     a fresh slice when it runs again. A job that stopped at the end of the
  *     previous tick runs before a job that arrives on this tick.
- *   - The scheduler stops a running job in four cases. Another job arrives in
- *     a strictly higher queue, the job reaches its allotment, the job yields,
- *     or a boost occurs. A same-queue arrival waits its turn.
+ *   - The scheduler stops a running job before the end of its slice in four
+ *     cases. Another job arrives in a strictly higher queue, the job reaches
+ *     its allotment, the job yields, or a boost occurs. A same-queue arrival
+ *     waits its turn.
  *   - A boost moves every unfinished job to Q1 at the end of each period.
  *   - Switching costs no time. The program prints each idle millisecond.
  *
