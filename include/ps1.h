@@ -203,14 +203,14 @@ extern const char *ps1_self;
 
 /*
  * Runs in the worker process. `index` is the worker's position in the
- * workload. The worker waits at birth for one release byte on standard input,
- * which the controller points at a control pipe before the worker starts. It
- * then reports one byte per finished tick on standard output, which the
- * controller points at the progress pipe. The controller asks for a stop with
- * SIGTSTP. The worker finishes the tick in its hands, writes PS1_STOP_BYTE,
- * and waits on standard input for the next release byte. This function never
- * returns: it leaves with exit status 0 when the burst is complete, or with
- * status 9 after a crash tick.
+ * workload. The worker waits at birth for one release byte on standard input.
+ * The forked child points standard input at a control pipe before the new
+ * program starts. The worker then reports one byte per finished tick on
+ * standard output, which the child points at the progress pipe. The controller
+ * asks for a stop with SIGTSTP. The worker finishes the tick in its hands,
+ * writes PS1_STOP_BYTE, and waits on standard input for the next release byte.
+ * This function never returns: it leaves with exit status 0 when the burst is
+ * complete, or with status 9 after a crash tick.
  */
 void ps1_worker_main(const ps1_workload *wl, size_t index);
 

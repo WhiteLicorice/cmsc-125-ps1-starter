@@ -65,7 +65,7 @@ static int set_policy(const char *word, ps1_options *opts)
  * Runs one worker in worker mode. The controller execs this same program with
  * `--worker <index> <workload path>`, so the worker is a separate program
  * image. The workload is loaded again here, because exec discarded the
- * controller's copy. The controller points standard output at the progress
+ * controller's copy. The forked child points standard output at the progress
  * pipe before the exec.
  */
 static int run_worker(const char *index_text, const char *path)
