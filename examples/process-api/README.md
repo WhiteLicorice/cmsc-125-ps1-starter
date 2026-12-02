@@ -2,8 +2,8 @@
 # Processes and the Process API Examples
 
 This folder holds one C program per example in "Processes and the Process API" in Unit 1.
-Each program shows one fact about `fork`. Run the checks on Linux and macOS. On
-Windows, run them inside Ubuntu under WSL2. Build and run them on your Mac.
+Each program shows one fact about `fork`. Run the checks on Linux and macOS,
+natively. On Windows, run them inside Ubuntu under WSL2.
 
 ## Build and Check
 
