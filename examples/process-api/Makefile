@@ -23,6 +23,10 @@ else
 SCRIPT_CMD := script -e -qc ./buffering /dev/null
 endif
 
+# A pty turns each newline into CR LF, and the BSD form of `script` also
+# writes control bytes around the session. Keep newlines only.
+SCRIPT_STRIP := tr -d '\000-\011\013-\037'
+
 .PHONY: all check clean
 
 all: $(PROGS)
@@ -98,7 +102,7 @@ check: all
 	diff -u exp.txt got.txt > /dev/null || verdict=0; \
 	$(SCRIPT_CMD) > script.out 2>&1; rc=$$?; \
 	[ $$rc -eq 0 ] || verdict=0; \
-	tr -d '\r' < script.out > got.txt; \
+	$(SCRIPT_STRIP) < script.out > got.txt; \
 	printf 'before fork\nchild\nparent\n' > exp.txt; \
 	diff -u exp.txt got.txt > /dev/null || verdict=0; \
 	report "$$verdict" buffering \
