@@ -19,13 +19,13 @@ PROGS  := fork_basic fork_wait fork_copy fork_exec shell_loop buffering
 
 ifeq ($(shell uname -s),Darwin)
 SCRIPT_CMD := script -q /dev/null ./buffering
+# The BSD form echoes the session's end-of-transmission as the printable pair
+# ^D plus two backspaces, and the pty turns each newline into CR LF.
+SCRIPT_STRIP := tr -d '\r\010\004' < script.out | sed 's/\^D//' > got.txt
 else
 SCRIPT_CMD := script -e -qc ./buffering /dev/null
+SCRIPT_STRIP := tr -d '\r' < script.out > got.txt
 endif
-
-# A pty turns each newline into CR LF, and the BSD form of `script` also
-# writes control bytes around the session. Keep newlines only.
-SCRIPT_STRIP := tr -d '\000-\011\013-\037'
 
 .PHONY: all check clean
 
@@ -102,7 +102,7 @@ check: all
 	diff -u exp.txt got.txt > /dev/null || verdict=0; \
 	$(SCRIPT_CMD) > script.out 2>&1; rc=$$?; \
 	[ $$rc -eq 0 ] || verdict=0; \
-	$(SCRIPT_STRIP) < script.out > got.txt; \
+	$(SCRIPT_STRIP); \
 	printf 'before fork\nchild\nparent\n' > exp.txt; \
 	diff -u exp.txt got.txt > /dev/null || verdict=0; \
 	report "$$verdict" buffering \
