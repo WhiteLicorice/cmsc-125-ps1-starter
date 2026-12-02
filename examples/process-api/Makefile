@@ -9,12 +9,19 @@
 # is not. It prints one line per example, then a line for the leftover-process
 # check, then a count of the examples. It exits 0 only when every check passes.
 #
-# The buffering check needs `script` from util-linux, because it runs that
-# example once on a terminal and twice with the output redirected.
+# The buffering check needs `script`, because it runs that example once on a
+# terminal and twice with the output redirected. Linux uses the util-linux
+# form of `script`, and macOS uses the BSD form, so SCRIPT_CMD picks one.
 
 CC     := cc
 CFLAGS := -std=c11 -Wall -Wextra -Werror -D_POSIX_C_SOURCE=200809L
 PROGS  := fork_basic fork_wait fork_copy fork_exec shell_loop buffering
+
+ifeq ($(shell uname -s),Darwin)
+SCRIPT_CMD := script -q /dev/null ./buffering
+else
+SCRIPT_CMD := script -e -qc ./buffering /dev/null
+endif
 
 .PHONY: all check clean
 
@@ -89,7 +96,7 @@ check: all
 	[ $$rc -eq 0 ] || verdict=0; \
 	printf 'before fork\nchild\nparent\n' > exp.txt; \
 	diff -u exp.txt got.txt > /dev/null || verdict=0; \
-	script -e -qc ./buffering /dev/null > script.out 2>&1; rc=$$?; \
+	$(SCRIPT_CMD) > script.out 2>&1; rc=$$?; \
 	[ $$rc -eq 0 ] || verdict=0; \
 	tr -d '\r' < script.out > got.txt; \
 	printf 'before fork\nchild\nparent\n' > exp.txt; \
