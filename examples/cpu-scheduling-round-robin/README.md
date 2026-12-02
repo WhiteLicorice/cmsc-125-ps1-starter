@@ -46,15 +46,15 @@ The Makefile compiles the simulator with:
 
 ## Where to Build and Run
 
-Build these in Ubuntu. Run them there, on any of the three hosts:
+Build and run these on your own machine:
 
-| Host | The Ubuntu you use |
+| Host | Where you build and run |
 |:--|:--|
-| Windows | WSL2, from `b1` |
-| macOS | The Ubuntu 24.04 Server virtual machine from `b1` Part 4, run under UTM |
-| Linux | Your own kernel |
+| Windows | WSL2 Ubuntu, from `b1` |
+| macOS | Your Mac, natively |
+| Linux | Your own machine |
 
-The programs are POSIX C. Build and run them on the Ubuntu system in the table
+The programs are POSIX C. Build and run them on the machine in the table
 above.
 
 ## The Model

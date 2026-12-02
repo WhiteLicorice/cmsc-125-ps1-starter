@@ -14,8 +14,8 @@ request.
 This README gives the repository map, the commands, the starting state, and the
 three host routes.
 
-This project runs and is graded on Linux. On Windows, use WSL2 Ubuntu. On
-macOS, use an Ubuntu virtual machine. The controller uses POSIX calls only.
+This project runs on Linux and macOS. On Windows, use WSL2 Ubuntu. The
+controller uses POSIX calls only.
 
 ## Pair
 
@@ -134,15 +134,27 @@ On another Linux distribution, install a C compiler, `make`, `git`, and Python
 
 ### macOS
 
-Work inside Ubuntu. Use the Ubuntu 24.04 Server virtual machine from Part 4 of
-the `b1` bootcamp, which runs under UTM. Run these commands inside that guest.
+Work on your Mac directly. Install the Command Line Tools, which provide the
+C compiler, `make`, and `git`:
 
 ```bash
-sudo apt update
-sudo apt install -y build-essential make git python3
+xcode-select --install
 ```
 
-Clone this repository and run every command inside the guest.
+Check the Python version:
+
+```bash
+python3 --version
+```
+
+If it prints 3.9 or newer, you have what you need. If it is older, install
+Python 3 with Homebrew:
+
+```bash
+brew install python3
+```
+
+Clone this repository and run every command on your Mac.
 
 ### Windows Through WSL2 Ubuntu
 
