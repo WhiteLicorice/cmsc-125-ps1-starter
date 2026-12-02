@@ -2,11 +2,8 @@
 # Processes and the Process API Examples
 
 This folder holds one C program per example in "Processes and the Process API" in Unit 1.
-Each program shows one fact about `fork`. Run the checks on Linux. On Windows,
-run them inside Ubuntu under WSL2. On macOS, run them inside the Ubuntu virtual
-machine from Part 4 of the b1 bootcamp, which uses UTM and Ubuntu 24.04 Server.
-Build every program inside the Ubuntu system you use, and run every command
-there.
+Each program shows one fact about `fork`. Run the checks on Linux and macOS. On
+Windows, run them inside Ubuntu under WSL2. Build and run them on your Mac.
 
 ## Build and Check
 
@@ -24,8 +21,9 @@ programs. It exits 0 only when every check passes. The build stays clean under
 `make check` removes its temporary comparison files. Run `make clean` to remove
 the programs and `out.txt`.
 
-The buffering check needs `script` from util-linux. It runs that program once
-on a terminal and twice with the output redirected.
+The buffering check needs `script`. It runs that program once on a terminal
+and twice with the output redirected. The Makefile picks the flag form for
+your system: util-linux `script` on Linux, the BSD `script` on macOS.
 
 ## The Programs
 
@@ -47,7 +45,7 @@ depends on where the standard output goes.
 
 | Command | The lines it prints |
 |---|---|
-| `script -qc ./buffering /dev/null` | `before fork`, `child`, `parent` |
+| `script -qc ./buffering /dev/null` on Linux, `script -q /dev/null ./buffering` on macOS | `before fork`, `child`, `parent` |
 | `./buffering > out.txt` | `before fork`, `child`, `before fork`, `parent` |
 | `./buffering flush > out.txt` | `before fork`, `child`, `parent` |
 

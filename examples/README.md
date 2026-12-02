@@ -33,4 +33,17 @@ make clean
 with the recorded output. `make clean` removes the build output. Read the
 `README.md` in each folder for the model and the cases.
 
-Run these commands inside Ubuntu. The examples need Linux.
+Each folder has its own route:
+
+| Folder | Windows | macOS | Linux |
+|:--|:--|:--|:--|
+| `process-api` | WSL2 Ubuntu | Your Mac, natively | Your own machine |
+| `direct-execution` | WSL2 Ubuntu | The Ubuntu virtual machine from b1 Part 4 | Your own machine |
+| `file-descriptors` | WSL2 Ubuntu | Your Mac, natively, except `zombie.c` | Your own machine |
+| `cpu-scheduling-metrics` | WSL2 Ubuntu | Your Mac, natively | Your own machine |
+| `cpu-scheduling-round-robin` | WSL2 Ubuntu | Your Mac, natively | Your own machine |
+| `cpu-scheduling-mlfq` | WSL2 Ubuntu | Your Mac, natively | Your own machine |
+
+Only `direct-execution` and `zombie.c` in `file-descriptors` need Linux. On a
+Mac, run those inside the Ubuntu virtual machine from Part 4 of the b1
+bootcamp. Every other example builds and runs on your Mac directly.

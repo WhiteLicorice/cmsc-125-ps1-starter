@@ -6,12 +6,6 @@ scheduler. It implements one fixed model. It prints the
 schedule and the metrics for one workload. The program is deterministic. The
 same command prints the same output on every machine.
 
-The program runs on Linux. On Windows, run it inside Ubuntu under Windows
-Subsystem for Linux (WSL2). On macOS, run it inside the Ubuntu 24.04 Server
-virtual machine from the `b1` manual, Part 4, run with UTM. On Linux, run it in
-your own terminal. Run every command inside the Ubuntu guest, on Windows or on
-a Mac.
-
 ## Requirements
 
 - A C compiler. The outputs below come from `cc` in GCC 13.3.0.
@@ -36,6 +30,19 @@ Build the simulator with the compiler directly.
     cc -std=c11 -Wall -Wextra -Werror -o mlfq mlfq.c
 
 The compile must stay clean. `-Werror` turns every warning into an error.
+
+## Where to Build and Run
+
+Build and run this on your own machine:
+
+| Host | Where you build and run |
+|:--|:--|
+| Windows | WSL2 Ubuntu, from `b1` |
+| macOS | Your Mac, natively |
+| Linux | Your own machine |
+
+`mlfq.c` uses the C standard library only. Build and run it on the machine in
+the table above.
 
 ## How the Check Decides
 

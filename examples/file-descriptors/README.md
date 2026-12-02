@@ -4,11 +4,11 @@
 These programs show the descriptor table, redirection, pipes, and process
 control. Each program is one C file with its own `main`.
 
-The programs run on Linux. On Windows, run them inside Ubuntu under Windows
-Subsystem for Linux (WSL2). On macOS, run them inside the Ubuntu 24.04 Server
-virtual machine from the `b1` manual, Part 4, run with UTM. On Linux, run them
-in your own terminal. Run every command inside the Ubuntu guest, on Windows or
-on a Mac. `zombie.c` reads `/proc`, so it runs in the guest on a Mac too.
+The programs run on Linux and macOS. On Windows, run them inside Ubuntu under
+Windows Subsystem for Linux (WSL2). On macOS, build and run every program on
+your Mac, except `zombie.c`. `zombie.c` reads `/proc`, a Linux interface, so on
+a Mac run it inside the Ubuntu 24.04 Server virtual machine from the `b1`
+manual, Part 4, run with UTM. On Linux, run them in your own terminal.
 
 ## Requirements
 
