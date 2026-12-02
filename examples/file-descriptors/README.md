@@ -35,13 +35,16 @@ Delete the binaries and the files the examples write.
     make clean
 
 `make check` prints one line for each example, and then a count line. It exits
-0 when every example passes. It exits nonzero when an example fails or exceeds the time limit.
+0 when every example passes. It exits nonzero when an example fails. On a Mac
+it skips `zombie` and prints one line that names the skip, so the count line
+reads `6 of 6 outputs match`, six of the seven programs.
 
 ## How the Check Decides
 
 `make check` merges the standard output and the standard error of each example.
 It compares the result with `expected/<name>.txt`. Every example is
-deterministic, so every comparison is exact. Each run stops after ten seconds.
+deterministic, so every comparison is exact. Every example ends on its own. On
+a Mac the check skips `zombie`, because it reads `/proc`.
 
 Each example sets its standard output to unbuffered. The order you see is the
 order the writes ran.

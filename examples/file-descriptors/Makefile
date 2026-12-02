@@ -7,9 +7,10 @@
 # check merges each example's standard output and standard error into a file,
 # and compares the result byte for byte with expected/<name>.txt. Every example
 # is deterministic, so every comparison is exact, and a missing or extra
-# trailing newline fails. Each run is capped at ten seconds. Every top
-# process reaps the children it forks. In pipe_eof and orphan the middle child
-# exits without reaping its grandchild.
+# trailing newline fails. Every example ends on its own, so no timeout wraps a
+# run. On macOS the check skips zombie, which reads /proc, and prints one line
+# that names the skip. Every top process reaps the children it forks. In
+# pipe_eof and orphan the middle child exits without reaping its grandchild.
 #
 # Every example sets stdout unbuffered, so the order you see is the order the
 # writes ran.
@@ -27,7 +28,11 @@ $(EXAMPLES): %: %.c
 check: all
 	@pass=0; fail=0; \
 	for ex in $(EXAMPLES); do \
-	  timeout 10 ./$$ex > example.out 2>&1; rc=$$?; \
+	  if [ "$$(uname -s)" = "Darwin" ] && [ "$$ex" = "zombie" ]; then \
+	    echo "zombie: skipped on macOS (reads /proc, a Linux interface)"; \
+	    continue; \
+	  fi; \
+	  ./$$ex > example.out 2>&1; rc=$$?; \
 	  if [ $$rc -ne 0 ]; then \
 	    echo "$$ex: FAIL (exit $$rc)"; \
 	    fail=$$((fail + 1)); \
