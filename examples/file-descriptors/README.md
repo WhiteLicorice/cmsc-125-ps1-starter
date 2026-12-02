@@ -26,7 +26,7 @@ Build every example.
 
     make
 
-Build every example. Run each example. Compare each output with the expected output.
+Build every example. Run each example your host can run. Compare each output with the expected output.
 
     make check
 
