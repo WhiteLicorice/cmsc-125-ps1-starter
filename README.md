@@ -1,11 +1,12 @@
 <!--no-pdf-->
 # CMSC 125 Problem Set 1 Starter
 
-This C17 project is the starter for the CMSC 125 Problem Set 1 controller. The
-controller forks worker processes and decides which one runs. It asks the
-running worker to stop with `SIGTSTP`. Each child starts the same program again
-in worker mode, with `execvp`, and reports its ticks on descriptor 1. The child
-waits for a release byte on descriptor 0 at birth and after each stop.
+This C17 project (the 2017 edition of C) is the starter for the CMSC 125 Problem
+Set 1 controller. The controller forks worker processes and decides which one
+runs. It asks the running worker to stop with `SIGTSTP`. Each child starts the
+same program again in worker mode, with `execvp`, and reports its ticks on
+descriptor 1. The child waits for a release byte on descriptor 0 at birth and
+after each stop.
 
 In round robin, the controller requests preemption at the quantum if the worker
 has ticks left. The worker may report additional ticks before it honors the stop
